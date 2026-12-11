@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma';
 import { logger } from '../lib/logger';
 
@@ -5,7 +6,7 @@ export interface RiskSignal {
   eventType: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
   userId?: string;
-  details: Record<string, unknown>;
+  details: Prisma.InputJsonObject;
 }
 
 export async function recordRiskEvent(signal: RiskSignal): Promise<void> {

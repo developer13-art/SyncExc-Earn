@@ -1,5 +1,18 @@
 import { z } from 'zod';
 
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+
+const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValueSchema),
+    z.record(jsonValueSchema),
+  ])
+);
+
 const passwordRule = z
   .string()
   .min(8, 'Password must be at least 8 characters')
@@ -109,8 +122,8 @@ export const createCampaignSchema = z.object({
   budgetKobo: z.number().int().positive(),
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().optional(),
-  targetConfiguration: z.record(z.unknown()).optional(),
-  requirements: z.record(z.unknown()).optional(),
+  targetConfiguration: z.record(jsonValueSchema).optional(),
+  requirements: z.record(jsonValueSchema).optional(),
 });
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 

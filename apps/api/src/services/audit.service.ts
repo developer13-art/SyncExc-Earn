@@ -1,10 +1,11 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma';
 
 export interface AuditInput {
   actorUserId?: string | null;
   action: string;
   affectedRecord?: string | null;
-  metadata?: Record<string, unknown>;
+  metadata?: Prisma.InputJsonObject;
   reason?: string | null;
 }
 
