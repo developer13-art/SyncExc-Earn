@@ -19,7 +19,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@syncexc/shared": ["../../packages/shared/dist"]
-    }
+    },
+    "types": ["vite/client"] 
   },
   "include": ["src"]
 }
