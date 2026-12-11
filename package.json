@@ -1,0 +1,24 @@
+{
+  "name": "syncexc-earn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SyncExc Earn - Digital Task Marketplace and Rewards Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@syncexc/shared",
+    "dev:api": "npm run dev --workspace=@syncexc/api",
+    "dev:web": "npm run dev --workspace=@syncexc/web",
+    "build:api": "npm run build --workspace=@syncexc/api",
+    "build:web": "npm run build --workspace=@syncexc/web",
+    "db:generate": "npm run prisma:generate --workspace=@syncexc/api",
+    "db:migrate": "npm run prisma:migrate --workspace=@syncexc/api",
+    "db:deploy": "npm run prisma:deploy --workspace=@syncexc/api",
+    "db:seed": "npm run prisma:seed --workspace=@syncexc/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

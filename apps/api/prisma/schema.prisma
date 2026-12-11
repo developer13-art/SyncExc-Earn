@@ -1,0 +1,571 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  fullName        String
+  email           String    @unique
+  phone           String    @unique
+  passwordHash    String
+  country         String    @default("NG")
+  accountStatus   String    @default("active")
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  referralCode    String    @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions           Session[]
+  profile            UserProfile?
+  memberships        UserMembership[]
+  membershipPayments MembershipPayment[]
+  taskAttempts       TaskAttempt[]
+  wallet             Wallet?
+  rewardRecords      RewardRecord[]
+  bankAccounts       BankAccount[]
+  withdrawals        Withdrawal[]
+  referralsMade      Referral[]       @relation("Referrer")
+  referralReceived   Referral?        @relation("Referred")
+  referralRewards    ReferralReward[]
+  supportTickets     SupportTicket[]
+  notifications      Notification[]
+  riskEvents         RiskEvent[]
+  auditLogs          AuditLog[]       @relation("ActorUser")
+
+  @@index([email])
+  @@index([phone])
+  @@index([accountStatus])
+}
+
+model Session {
+  id                String    @id @default(uuid())
+  userId            String
+  sessionReference  String    @unique
+  refreshTokenHash  String
+  deviceInformation String?
+  ipMetadata        String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model UserProfile {
+  id                      String   @id @default(uuid())
+  userId                  String   @unique
+  profileInformation      Json?
+  notificationPreferences Json?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MembershipPlan {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  monthlyPrice Int      @default(0)
+  currency     String   @default("NGN")
+  features     Json
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships UserMembership[]
+}
+
+model UserMembership {
+  id               String    @id @default(uuid())
+  userId           String
+  membershipPlanId String
+  status           String    @default("active")
+  startsAt         DateTime  @default(now())
+  expiresAt        DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membershipPlan MembershipPlan @relation(fields: [membershipPlanId], references: [id])
+  payments       MembershipPayment[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model MembershipPayment {
+  id                String    @id @default(uuid())
+  userId            String
+  membershipId      String?
+  paymentReference  String    @unique
+  amount            Int
+  currency          String    @default("NGN")
+  paymentStatus     String    @default("pending")
+  providerReference String?
+  paystackReference String?
+  createdAt         DateTime  @default(now())
+
+  user       User            @relation(fields: [userId], references: [id])
+  membership UserMembership? @relation(fields: [membershipId], references: [id])
+
+  @@index([userId])
+  @@index([paymentStatus])
+}
+
+model Provider {
+  id                 String   @id @default(uuid())
+  name               String   @unique
+  providerType       String
+  integrationType    String
+  status             String   @default("inactive")
+  supportedCountries String[] @default(["NG"])
+  configuration      Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  credentials ProviderCredential?
+  callbacks   ProviderCallback[]
+  tasks       Task[]
+  conversions Conversion[]
+  settlements ProviderSettlement[]
+}
+
+model ProviderCredential {
+  id                   String   @id @default(uuid())
+  providerId           String   @unique
+  encryptedCredentials String
+  credentialVersion    Int      @default(1)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+}
+
+model ProviderCallback {
+  id                    String    @id @default(uuid())
+  providerId            String
+  externalTransactionId String?
+  trackingReference     String?
+  callbackPayload       Json
+  signatureStatus       String
+  processingStatus      String    @default("received")
+  receivedAt            DateTime  @default(now())
+  processedAt           DateTime?
+
+  provider Provider @relation(fields: [providerId], references: [id])
+
+  @@index([providerId])
+  @@index([trackingReference])
+  @@index([externalTransactionId])
+  @@index([processingStatus])
+}
+
+model Task {
+  id                    String    @id @default(uuid())
+  providerId            String?
+  campaignId            String?
+  title                 String
+  description           String
+  category              String
+  rewardConfiguration   Json
+  currency              String    @default("NGN")
+  countryEligibility    String[]  @default(["NG"])
+  deviceEligibility     String[]  @default(["mobile", "desktop"])
+  membershipEligibility String[]  @default(["free", "plus", "pro"])
+  requirements          Json?
+  status                String    @default("active")
+  startsAt              DateTime?
+  expiresAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  provider Provider?     @relation(fields: [providerId], references: [id])
+  campaign Campaign?     @relation(fields: [campaignId], references: [id])
+  attempts TaskAttempt[]
+
+  @@index([status])
+  @@index([category])
+  @@index([providerId])
+}
+
+model TaskAttempt {
+  id                String    @id @default(uuid())
+  userId            String
+  taskId            String
+  trackingReference String    @unique
+  status            String    @default("started")
+  startedAt         DateTime  @default(now())
+  completedAt       DateTime?
+  createdAt         DateTime  @default(now())
+
+  user       User        @relation(fields: [userId], references: [id])
+  task       Task        @relation(fields: [taskId], references: [id])
+  conversion Conversion?
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([status])
+}
+
+model Conversion {
+  id                    String    @id @default(uuid())
+  providerId            String
+  taskAttemptId         String    @unique
+  externalTransactionId String
+  originalAmount        Int
+  originalCurrency      String    @default("NGN")
+  convertedAmount       Int
+  userReward            Int
+  platformMargin        Int
+  status                String    @default("reported")
+  conversionTimestamp   DateTime
+  approvedAt            DateTime?
+  reversedAt            DateTime?
+  createdAt             DateTime  @default(now())
+
+  provider     Provider      @relation(fields: [providerId], references: [id])
+  taskAttempt  TaskAttempt   @relation(fields: [taskAttemptId], references: [id])
+  rewardRecord RewardRecord?
+
+  @@unique([providerId, externalTransactionId])
+  @@index([status])
+  @@index([providerId])
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  currency  String   @default("NGN")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LedgerAccount {
+  id          String   @id @default(uuid())
+  accountCode String   @unique
+  accountName String
+  accountType String
+  currency    String   @default("NGN")
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+
+  entries LedgerEntry[]
+
+  @@index([accountCode])
+}
+
+model LedgerTransaction {
+  id                   String   @id @default(uuid())
+  transactionReference String   @unique
+  transactionType      String
+  description          String
+  sourceReference      String?
+  createdAt            DateTime @default(now())
+
+  entries LedgerEntry[]
+
+  @@index([sourceReference])
+  @@index([transactionType])
+}
+
+model LedgerEntry {
+  id                  String   @id @default(uuid())
+  ledgerTransactionId String
+  ledgerAccountId     String
+  debitAmount         Int      @default(0)
+  creditAmount        Int      @default(0)
+  currency            String   @default("NGN")
+  createdAt           DateTime @default(now())
+
+  transaction LedgerTransaction @relation(fields: [ledgerTransactionId], references: [id])
+  account     LedgerAccount     @relation(fields: [ledgerAccountId], references: [id])
+
+  @@index([ledgerTransactionId])
+  @@index([ledgerAccountId])
+}
+
+model RewardRecord {
+  id           String   @id @default(uuid())
+  userId       String
+  conversionId String   @unique
+  amount       Int
+  currency     String   @default("NGN")
+  rewardStatus String   @default("pending")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id])
+  conversion Conversion @relation(fields: [conversionId], references: [id])
+
+  @@index([userId])
+  @@index([rewardStatus])
+}
+
+model BankAccount {
+  id                     String   @id @default(uuid())
+  userId                 String
+  bankCode               String
+  bankName               String
+  accountNumberEncrypted String
+  accountNumberMasked    String
+  accountName            String
+  recipientCode          String?
+  verificationStatus     String   @default("pending")
+  isDefault              Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  withdrawals Withdrawal[]
+
+  @@index([userId])
+}
+
+model Withdrawal {
+  id                      String    @id @default(uuid())
+  userId                  String
+  bankAccountId           String
+  withdrawalReference     String    @unique
+  amount                  Int
+  fee                     Int       @default(0)
+  currency                String    @default("NGN")
+  status                  String    @default("requested")
+  payoutProviderReference String?
+  failureReason           String?
+  requestedAt             DateTime  @default(now())
+  processedAt             DateTime?
+
+  user        User        @relation(fields: [userId], references: [id])
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Advertiser {
+  id                 String   @id @default(uuid())
+  businessName       String
+  contactPerson      String
+  email              String   @unique
+  phone              String
+  website            String?
+  passwordHash       String
+  verificationStatus String   @default("pending")
+  status             String   @default("active")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  campaigns       Campaign[]
+  campaignFunding CampaignFunding[]
+}
+
+model Campaign {
+  id                  String    @id @default(uuid())
+  advertiserId        String
+  title               String
+  description         String
+  requirements        Json?
+  targetConfiguration Json?
+  rewardAmount        Int
+  advertiserCost      Int
+  budget              Int
+  spentAmount         Int       @default(0)
+  status              String    @default("draft")
+  startsAt            DateTime?
+  endsAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  advertiser Advertiser        @relation(fields: [advertiserId], references: [id])
+  funding    CampaignFunding[]
+  tasks      Task[]
+
+  @@index([advertiserId])
+  @@index([status])
+}
+
+model CampaignFunding {
+  id               String   @id @default(uuid())
+  advertiserId     String
+  campaignId       String
+  paymentReference String   @unique
+  amount           Int
+  currency         String   @default("NGN")
+  status           String   @default("pending")
+  paystackReference String?
+  createdAt        DateTime @default(now())
+
+  advertiser Advertiser @relation(fields: [advertiserId], references: [id])
+  campaign   Campaign   @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId])
+}
+
+model Referral {
+  id             String   @id @default(uuid())
+  referrerUserId String
+  referredUserId String   @unique
+  referralCode   String
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+
+  referrer User             @relation("Referrer", fields: [referrerUserId], references: [id])
+  referred User             @relation("Referred", fields: [referredUserId], references: [id])
+  rewards  ReferralReward[]
+
+  @@index([referrerUserId])
+}
+
+model ReferralReward {
+  id         String   @id @default(uuid())
+  referralId String
+  userId     String
+  amount     Int
+  currency   String   @default("NGN")
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+
+  referral Referral @relation(fields: [referralId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model SupportTicket {
+  id        String   @id @default(uuid())
+  userId    String
+  category  String
+  subject   String
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id])
+  messages SupportMessage[]
+  dispute  Dispute?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model SupportMessage {
+  id         String   @id @default(uuid())
+  ticketId   String
+  senderId   String
+  senderRole String
+  body       String
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+model Dispute {
+  id                String   @id @default(uuid())
+  ticketId          String   @unique
+  taskReference     String?
+  providerName      String?
+  trackingReference String?
+  description       String
+  evidence          Json?
+  status            String   @default("open")
+  resolution        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([readAt])
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  actorUserId    String?
+  action         String
+  affectedRecord String?
+  metadata       Json?
+  reason         String?
+  createdAt      DateTime @default(now())
+
+  actor User? @relation("ActorUser", fields: [actorUserId], references: [id])
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model RiskEvent {
+  id        String   @id @default(uuid())
+  userId    String?
+  eventType String
+  severity  String
+  details   Json?
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([severity])
+}
+
+model ProviderSettlement {
+  id                  String    @id @default(uuid())
+  providerId          String
+  settlementReference String    @unique
+  amount              Int
+  currency            String    @default("NGN")
+  periodStart         DateTime
+  periodEnd           DateTime
+  status              String    @default("pending")
+  receivedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  provider Provider @relation(fields: [providerId], references: [id])
+
+  @@index([providerId])
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model FinancialReconciliation {
+  id                 String   @id @default(uuid())
+  reconciliationDate DateTime
+  category           String
+  reference          String?
+  expectedAmount     Int?
+  actualAmount       Int?
+  variance           Int?
+  status             String   @default("open")
+  notes              String?
+  createdAt          DateTime @default(now())
+}
