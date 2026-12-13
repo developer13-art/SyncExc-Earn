@@ -40,3 +40,8 @@ npm run db:seed
 
 npm run dev:api
 npm run dev:web
+```
+
+## Offerwall.me Integration
+
+See [Offerwall.me Integration Guide](apps/api/docs/offerwall-me.md) for credentials, API behavior, test procedure, migration, production deployment, and troubleshooting. The configured callback is `https://earn.syncexc.com/api/postback/offerwall-me`.

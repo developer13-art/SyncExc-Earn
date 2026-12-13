@@ -27,6 +27,7 @@ import { DashboardPage } from '../pages/user/DashboardPage';
 import { TasksPage } from '../pages/user/TasksPage';
 import { TaskDetailPage } from '../pages/user/TaskDetailPage';
 import { MyTasksPage } from '../pages/user/MyTasksPage';
+import { OfferwallMeTaskPage } from '../pages/user/OfferwallMeTaskPage';
 import { WalletPage } from '../pages/user/WalletPage';
 import { WithdrawalsPage } from '../pages/user/WithdrawalsPage';
 import { BankAccountsPage } from '../pages/user/BankAccountsPage';
@@ -99,6 +100,7 @@ export default function AppRouter() {
         <Route index element={<DashboardPage />} />
         <Route path="tasks" element={<TasksPage />} />
         <Route path="tasks/:id" element={<TaskDetailPage />} />
+        <Route path="providers/offerwall-me/tasks/:taskId" element={<OfferwallMeTaskPage />} />
         <Route path="my-tasks" element={<MyTasksPage />} />
         <Route path="wallet" element={<WalletPage />} />
         <Route path="withdrawals" element={<WithdrawalsPage />} />

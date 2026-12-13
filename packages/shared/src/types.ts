@@ -98,6 +98,7 @@ export interface WalletSummary {
   availableKobo: number;
   reservedKobo: number;
   withdrawnKobo: number;
+  reversedKobo: number;
   lifetimeApprovedKobo: number;
   currency: string;
 }

@@ -13,6 +13,8 @@ import adminRoutes from './admin.routes';
 import supportRoutes from './support.routes';
 import notificationRoutes from './notification.routes';
 import webhookRoutes from './webhook.routes';
+import offerwallMeRoutes from './offerwall-me.routes';
+import offerwallMePostbackRoutes from './offerwall-me-postback.routes';
 
 const router = Router();
 
@@ -29,6 +31,8 @@ router.use('/campaigns', campaignRoutes);
 router.use('/admin', adminRoutes);
 router.use('/support', supportRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/providers/offerwall-me', offerwallMeRoutes);
+router.use('/postback', offerwallMePostbackRoutes);
 router.use('/webhooks', webhookRoutes);
 
 export default router;

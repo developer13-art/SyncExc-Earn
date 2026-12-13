@@ -13,7 +13,16 @@ interface WalletSummary {
   availableKobo: number;
   reservedKobo: number;
   withdrawnKobo: number;
+  reversedKobo: number;
   lifetimeApprovedKobo: number;
+}
+
+interface OfferwallEarnings {
+  approvedRewardKobo: number;
+  pendingReviewRewardKobo: number;
+  reversedRewardKobo: number;
+  providerPayoutUsd: string;
+  categoryBreakdown: Array<{ type: string; approvedKobo: number; reversedKobo: number; pendingKobo: number }>;
 }
 
 interface Transaction {
@@ -28,6 +37,8 @@ interface Transaction {
 export function WalletPage() {
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [offerwallEarnings, setOfferwallEarnings] = useState<OfferwallEarnings | null>(null);
+  const [period, setPeriod] = useState('30d');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,6 +64,14 @@ export function WalletPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    api.get(`/api/providers/offerwall-me/earnings?period=${period}`)
+      .then((response) => { if (active) setOfferwallEarnings(response.data.data as OfferwallEarnings); })
+      .catch(() => { if (active) setOfferwallEarnings(null); });
+    return () => { active = false; };
+  }, [period]);
+
   if (loading) return <PageSpinner />;
   if (error) return <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</div>;
   if (!summary) return null;
@@ -67,12 +86,55 @@ export function WalletPage() {
         <Link to="/dashboard/withdrawals" className="btn-primary">Withdraw</Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Available" value={formatKobo(summary.availableKobo)} hint="Withdrawable balance" />
         <StatCard label="Pending" value={formatKobo(summary.pendingKobo)} hint="Awaiting verification" />
         <StatCard label="Reserved" value={formatKobo(summary.reservedKobo)} hint="Held for withdrawals" />
         <StatCard label="Withdrawn" value={formatKobo(summary.withdrawnKobo)} />
+        <StatCard label="Reversed" value={formatKobo(summary.reversedKobo)} />
       </div>
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Offerwall.me earnings</h2>
+            <p className="mt-1 text-xs text-slate-500">Provider payouts are reported in USD and are not user earnings.</p>
+          </div>
+          <select aria-label="Earnings period" value={period} onChange={(event) => setPeriod(event.target.value)} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="30d">Last 30 days</option>
+            <option value="90d">Last 90 days</option>
+            <option value="all">All time</option>
+          </select>
+        </div>
+        {offerwallEarnings ? (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <StatCard label="Confirmed" value={formatKobo(offerwallEarnings.approvedRewardKobo)} />
+              <StatCard label="Pending review" value={formatKobo(offerwallEarnings.pendingReviewRewardKobo)} />
+              <StatCard label="Reversed" value={formatKobo(offerwallEarnings.reversedRewardKobo)} />
+            </div>
+            <p className="mt-4 text-sm text-slate-600">Provider payout: ${offerwallEarnings.providerPayoutUsd} USD</p>
+            {offerwallEarnings.categoryBreakdown.length > 0 && (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 text-slate-500">
+                    <tr><th className="py-2 font-medium">Offer type</th><th className="py-2 font-medium">Confirmed</th><th className="py-2 font-medium">Reversed</th></tr>
+                  </thead>
+                  <tbody>
+                    {offerwallEarnings.categoryBreakdown.map((row) => (
+                      <tr key={row.type} className="border-b border-slate-100">
+                        <td className="py-2 capitalize">{row.type}</td>
+                        <td className="py-2">{formatKobo(row.approvedKobo)}</td>
+                        <td className="py-2">{formatKobo(row.reversedKobo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : <p className="mt-4 text-sm text-slate-500">Offerwall.me earnings are unavailable right now.</p>}
+      </Card>
 
       <Card header={<p className="text-sm font-semibold text-slate-900">Transactions</p>} padded={false}>
         {transactions.length === 0 ? (

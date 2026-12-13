@@ -12,6 +12,7 @@ export async function getWalletSummary(userId: string): Promise<WalletSummary> {
   let available = 0;
   let reserved = 0;
   let withdrawn = 0;
+  let reversed = 0;
   let lifetimeApproved = 0;
 
   for (const r of rewards) {
@@ -31,6 +32,9 @@ export async function getWalletSummary(userId: string): Promise<WalletSummary> {
         withdrawn += r.amount;
         lifetimeApproved += r.amount;
         break;
+      case 'reversed':
+        reversed += r.amount;
+        break;
       default:
         break;
     }
@@ -41,6 +45,7 @@ export async function getWalletSummary(userId: string): Promise<WalletSummary> {
     availableKobo: available,
     reservedKobo: reserved,
     withdrawnKobo: withdrawn,
+    reversedKobo: reversed,
     lifetimeApprovedKobo: lifetimeApproved,
     currency: 'NGN',
   };
@@ -51,14 +56,25 @@ export async function getWalletTransactions(userId: string): Promise<WalletTrans
     where: { userId },
     orderBy: { createdAt: 'desc' },
     take: 100,
-    include: { conversion: { include: { taskAttempt: { include: { task: true } } } } },
+    include: {
+      conversion: {
+        include: {
+          provider: true,
+          taskAttempt: { include: { task: true } },
+          offerwallMeTransaction: true,
+        },
+      },
+    },
   });
 
   return rewards.map((r) => ({
     id: r.id,
     reference: r.conversion.externalTransactionId,
     type: 'reward',
-    description: r.conversion.taskAttempt.task.title,
+    description:
+      r.conversion.taskAttempt?.task.title ??
+      r.conversion.offerwallMeTransaction?.offerName ??
+      `${r.conversion.provider.name} reward`,
     amountKobo: r.amount,
     direction: 'credit',
     status: r.rewardStatus as WalletTransaction['status'],

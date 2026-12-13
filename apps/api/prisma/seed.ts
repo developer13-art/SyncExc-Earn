@@ -5,6 +5,7 @@ const prisma = new PrismaClient();
 const LEDGER_ACCOUNTS = [
   { accountCode: '1000', accountName: 'Advertiser Funds', accountType: 'asset' },
   { accountCode: '1100', accountName: 'Provider Receivables', accountType: 'asset' },
+  { accountCode: '1110', accountName: 'Offerwall Reward Recovery Receivables', accountType: 'asset' },
   { accountCode: '2000', accountName: 'Pending User Rewards', accountType: 'liability' },
   { accountCode: '2010', accountName: 'Available User Rewards', accountType: 'liability' },
   { accountCode: '2020', accountName: 'Reserved Withdrawals', accountType: 'liability' },

@@ -26,6 +26,13 @@ function int(name: string, fallback: number): number {
   return parsed;
 }
 
+function optionalInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) ? parsed : Number.NaN;
+}
+
 export const config = {
   env: optional('NODE_ENV', 'development'),
   isProduction: optional('NODE_ENV', 'development') === 'production',
@@ -66,6 +73,21 @@ export const config = {
       appId: optional('OFFERWALL_APP_ID'),
       secret: optional('OFFERWALL_SECRET'),
     },
+  },
+
+  offerwallMe: {
+    apiKey: optional('OFFERWALL_ME_API_KEY'),
+    secretKey: optional('OFFERWALL_ME_SECRET_KEY'),
+    bearerToken: optional('OFFERWALL_ME_BEARER_TOKEN'),
+    postbackUrl: optional(
+      'OFFERWALL_ME_POSTBACK_URL',
+      'https://earn.syncexc.com/api/postback/offerwall-me'
+    ),
+    baseUrl: optional('OFFERWALL_ME_BASE_URL', 'https://offerwall.me'),
+    enabled: optional('OFFERWALL_ME_ENABLED', 'false').toLowerCase() === 'true',
+    identityTtlSeconds: optionalInt('OFFERWALL_ME_IDENTITY_TTL_SECONDS', 3600),
+    defaultCurrency: optional('OFFERWALL_ME_DEFAULT_CURRENCY', 'NGN'),
+    exchangeRate: optional('OFFERWALL_ME_EXCHANGE_RATE', '1300'),
   },
 } as const;
 

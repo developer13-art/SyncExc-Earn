@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, requireRole } from '../middleware/auth';
+import { requireAuth, requireRole, requireAdminRole } from '../middleware/auth';
 import { paginationSchema } from '@syncexc/shared';
 import { prisma } from '../db/prisma';
 import { listConversionsForAdmin } from '../services/conversion.service';
@@ -15,6 +15,12 @@ import {
 import { listRiskEvents } from '../services/fraud.service';
 import { getAccountBalances, getGlobalTrialBalance } from '../services/ledger.service';
 import type { AdminOverviewMetrics } from '@syncexc/shared';
+import { config } from '../config';
+import {
+  ensureOfferwallMeIntegration,
+  getOfferwallMeAvailability,
+  setOfferwallMeEnabled,
+} from '../services/offerwall-me.service';
 
 const router = Router();
 
@@ -398,6 +404,138 @@ router.patch(
     }
   }
 );
+
+router.get('/providers/offerwall-me/diagnostics', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (_req, res, next) => {
+  try {
+    const [health, integration, statusCounts, callbacks, pendingSubmissions, payout, rewardLiabilities, campaigns, latestCallback] = await Promise.all([
+      getOfferwallMeAvailability(),
+      ensureOfferwallMeIntegration(),
+      prisma.offerwallMeTransaction.groupBy({ by: ['status'], _count: true, _sum: { rewardAmountKobo: true } }),
+      prisma.providerCallback.groupBy({ by: ['processingStatus', 'signatureStatus'], where: { provider: { name: 'offerwall-me' } }, _count: true }),
+      prisma.offerwallMeSubmission.count({ where: { approvalStatus: 'pending' } }),
+      prisma.offerwallMeTransaction.aggregate({ where: { status: 'approved' }, _sum: { payoutUsd: true } }),
+      prisma.rewardRecord.groupBy({
+        by: ['rewardStatus'],
+        where: { conversion: { provider: { name: 'offerwall-me' } } },
+        _sum: { amount: true },
+      }),
+      prisma.offerwallMeCampaign.groupBy({ by: ['campaignType'], where: { active: true }, _count: true }),
+      prisma.providerCallback.findFirst({ where: { provider: { name: 'offerwall-me' } }, orderBy: { receivedAt: 'desc' }, select: { receivedAt: true } }),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        ...health,
+        envEnabled: config.offerwallMe.enabled,
+        enabled: integration.available,
+        modules: campaigns.map((item) => ({ type: item.campaignType, count: item._count })),
+        transactions: statusCounts.map((item) => ({ status: item.status, count: item._count, rewardKobo: item._sum.rewardAmountKobo ?? 0 })),
+        callbacks,
+        pendingSubmissions,
+        latestPostbackAt: latestCallback?.receivedAt.toISOString() ?? null,
+        providerPayoutUsd: payout._sum.payoutUsd?.toString() ?? '0',
+        rewardLiabilities: rewardLiabilities.map((item) => ({ status: item.rewardStatus, amountKobo: item._sum.amount ?? 0 })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/providers/offerwall-me/enabled', requireAdminRole('provider_manager', 'super_admin'), async (req, res, next) => {
+  try {
+    if (typeof req.body?.enabled !== 'boolean') {
+      return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'enabled must be a boolean' } });
+    }
+    const result = await setOfferwallMeEnabled(req.body.enabled, req.auth!.sub);
+    if (req.body.enabled && !result.enabled) {
+      return res.status(409).json({ success: false, error: { code: 'PROVIDER_NOT_CONFIGURED', message: 'Set OFFERWALL_ME_ENABLED=true and all credentials before enabling the provider' } });
+    }
+    res.json({ success: true, data: { enabled: result.enabled } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/providers/offerwall-me/transactions', requireAdminRole('provider_manager', 'finance_admin', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const parsed = paginationSchema.parse(req.query);
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const where = search
+      ? { OR: [
+          { providerTransactionId: { contains: search, mode: 'insensitive' as const } },
+          { offerName: { contains: search, mode: 'insensitive' as const } },
+          { userId: { contains: search, mode: 'insensitive' as const } },
+          { user: { email: { contains: search, mode: 'insensitive' as const } } },
+        ] }
+      : {};
+    const [items, total] = await Promise.all([
+      prisma.offerwallMeTransaction.findMany({
+        where,
+        include: { user: { select: { id: true, email: true } } },
+        orderBy: { receivedAt: 'desc' },
+        skip: (parsed.page - 1) * parsed.pageSize,
+        take: parsed.pageSize,
+      }),
+      prisma.offerwallMeTransaction.count({ where }),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        items: items.map((item) => ({
+          id: item.id,
+          transactionId: item.providerTransactionId,
+          userId: item.userId,
+          userEmail: item.user.email,
+          offerName: item.offerName,
+          offerType: item.offerType,
+          rewardKobo: item.rewardAmountKobo,
+          rewardCurrency: item.rewardName,
+          payoutUsd: item.payoutUsd?.toString() ?? null,
+          status: item.status,
+          receivedAt: item.receivedAt.toISOString(),
+          processedAt: item.processedAt?.toISOString() ?? null,
+          reversedAt: item.reversedAt?.toISOString() ?? null,
+        })),
+        page: parsed.page,
+        pageSize: parsed.pageSize,
+        total,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/providers/offerwall-me/events', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const parsed = paginationSchema.parse(req.query);
+    const [items, total] = await Promise.all([
+      prisma.providerCallback.findMany({
+        where: { provider: { name: 'offerwall-me' } },
+        orderBy: { receivedAt: 'desc' },
+        skip: (parsed.page - 1) * parsed.pageSize,
+        take: parsed.pageSize,
+        select: {
+          id: true,
+          externalTransactionId: true,
+          trackingReference: true,
+          offerType: true,
+          signatureStatus: true,
+          processingStatus: true,
+          errorReason: true,
+          callbackPayload: true,
+          receivedAt: true,
+          processedAt: true,
+        },
+      }),
+      prisma.providerCallback.count({ where: { provider: { name: 'offerwall-me' } } }),
+    ]);
+    res.json({ success: true, data: { items, page: parsed.page, pageSize: parsed.pageSize, total } });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get('/audit-logs', async (req: Request, res: Response, next: NextFunction) => {
   try {

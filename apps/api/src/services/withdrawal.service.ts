@@ -138,11 +138,11 @@ export async function requestWithdrawal(input: {
     for (const reward of availableRewards) {
       if (remaining <= 0) break;
       if (reward.amount <= remaining) {
-        await tx.rewardRecord.update({
-          where: { id: reward.id },
+        const reserved = await tx.rewardRecord.updateMany({
+          where: { id: reward.id, rewardStatus: 'available' },
           data: { rewardStatus: 'reserved' },
         });
-        remaining -= reward.amount;
+        if (reserved.count === 1) remaining -= reward.amount;
       }
     }
 
