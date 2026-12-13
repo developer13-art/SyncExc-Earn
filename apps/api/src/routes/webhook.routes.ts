@@ -2,13 +2,78 @@ import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { config } from '../config';
 import { getAdapter } from '../providers';
-import { processProviderCallback } from '../services/conversion.service';
+import {
+  processProviderCallback,
+  recordRejectedProviderCallback,
+} from '../services/conversion.service';
 import { verifyAndActivateMembership } from '../services/membership.service';
 import { verifyCampaignFunding } from '../services/campaign.service';
 import { logger } from '../lib/logger';
 import { prisma } from '../db/prisma';
 
 const router = Router();
+
+router.post('/offerwall-me', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const adapter = getAdapter('offerwall');
+    if (!adapter) {
+      res.status(500).send('ERROR: Provider unavailable');
+      return;
+    }
+
+    const verification = adapter.verifyCallback({
+      rawBody: req.body,
+      signature: req.headers['x-signature'] as string | undefined,
+      query: req.query as Record<string, string | undefined>,
+    });
+
+    if (!verification.valid || !verification.payload) {
+      await recordRejectedProviderCallback({
+        providerName: 'offerwall',
+        externalTransactionId: typeof req.body?.transId === 'string' ? req.body.transId : undefined,
+        trackingReference: typeof req.body?.subId === 'string' ? req.body.subId : undefined,
+        reason: verification.reason ?? 'invalid_callback',
+        rawPayload: req.body as Record<string, unknown>,
+      });
+      logger.warn({ reason: verification.reason, ip: req.ip }, 'Rejected Offerwall.me callback');
+
+      if (verification.reason === 'missing_required_fields') {
+        res.status(200).send('ERROR: Missing parameters');
+        return;
+      }
+      if (verification.reason === 'invalid_signature' || verification.reason === 'missing_signature') {
+        res.status(200).send('ERROR: Signature doesn\'t match');
+        return;
+      }
+      res.status(200).send('ERROR: Invalid callback');
+      return;
+    }
+
+    await processProviderCallback({
+      providerName: 'offerwall',
+      externalTransactionId: verification.payload.externalTransactionId,
+      trackingReference: verification.payload.trackingReference,
+      amountKobo: verification.payload.amountKobo,
+      currency: verification.payload.currency,
+      status: verification.payload.status,
+      rawPayload: verification.payload.rawPayload,
+    });
+
+    res.status(200).send('ok');
+  } catch (error) {
+    logger.error({ err: error }, 'Offerwall.me callback processing error');
+    await recordRejectedProviderCallback({
+      providerName: 'offerwall',
+      externalTransactionId: typeof req.body?.transId === 'string' ? req.body.transId : undefined,
+      trackingReference: typeof req.body?.subId === 'string' ? req.body.subId : undefined,
+      reason: 'processing_error',
+      rawPayload: req.body as Record<string, unknown>,
+    }).catch((auditError) => {
+      logger.error({ err: auditError }, 'Failed to audit Offerwall.me processing error');
+    });
+    res.status(200).send('ERROR: Processing failed');
+  }
+});
 
 router.post('/providers/:provider', async (req: Request, res: Response, next: NextFunction) => {
   try {
