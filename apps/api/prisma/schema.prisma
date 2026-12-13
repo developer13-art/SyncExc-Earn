@@ -152,16 +152,20 @@ model ProviderCredential {
 
 model ProviderCallback {
   id                    String    @id @default(uuid())
-  providerId            String
+  providerId            String?
   externalTransactionId String?
   trackingReference     String?
+  eventKey              String?   @unique
+  offerType             String?
   callbackPayload       Json
   signatureStatus       String
   processingStatus      String    @default("received")
+  errorReason           String?
+  httpResponse          String?
   receivedAt            DateTime  @default(now())
   processedAt           DateTime?
 
-  provider Provider @relation(fields: [providerId], references: [id])
+  provider Provider? @relation(fields: [providerId], references: [id])
 
   @@index([providerId])
   @@index([trackingReference])

@@ -29,6 +29,7 @@ router.use('/campaigns', campaignRoutes);
 router.use('/admin', adminRoutes);
 router.use('/support', supportRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/postback', webhookRoutes);
 router.use('/webhooks', webhookRoutes);
 
 export default router;
