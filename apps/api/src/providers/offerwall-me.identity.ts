@@ -6,10 +6,40 @@ export interface OfferwallIdentity {
   identitySignature: string;
 }
 
+export function getOfferwallMeConfigurationDiagnostics() {
+  const provider = config.offerwallMe;
+  const normalizedRate = provider.exchangeRate.trim();
+  const rateDigits = normalizedRate.replace('.', '');
+  let exchangeRateValid = false;
+  try {
+    exchangeRateValid = /^\d+(?:\.\d{1,6})?$/.test(normalizedRate) && BigInt(rateDigits || '0') > 0n;
+  } catch {
+    exchangeRateValid = false;
+  }
+  const missing: string[] = [];
+  if (!provider.apiKey) missing.push('OFFERWALL_ME_API_KEY');
+  if (!provider.secretKey) missing.push('OFFERWALL_ME_SECRET_KEY');
+  if (!provider.bearerToken) missing.push('OFFERWALL_ME_BEARER_TOKEN');
+  if (!Number.isInteger(provider.identityTtlSeconds) || provider.identityTtlSeconds < 1 || provider.identityTtlSeconds > 86400) {
+    missing.push('OFFERWALL_ME_IDENTITY_TTL_SECONDS');
+  }
+  if (!/^[A-Z]{3}$/.test(provider.defaultCurrency)) missing.push('OFFERWALL_ME_DEFAULT_CURRENCY');
+  if (!exchangeRateValid) missing.push('OFFERWALL_ME_EXCHANGE_RATE');
+  if (!provider.enabled) missing.push('OFFERWALL_ME_ENABLED');
+
+  return { configured: missing.length === 0, enabled: provider.enabled, missing };
+}
+
 export function isOfferwallMeConfigured(): boolean {
   const provider = config.offerwallMe;
-  const rateDigits = provider.exchangeRate.replace('.', '');
-  const exchangeRateValid = /^\d+(?:\.\d{1,6})?$/.test(provider.exchangeRate) && BigInt(rateDigits || '0') > 0n;
+  const normalizedRate = provider.exchangeRate.trim();
+  const rateDigits = normalizedRate.replace('.', '');
+  let exchangeRateValid = false;
+  try {
+    exchangeRateValid = /^\d+(?:\.\d{1,6})?$/.test(normalizedRate) && BigInt(rateDigits || '0') > 0n;
+  } catch {
+    exchangeRateValid = false;
+  }
   return Boolean(
     provider.apiKey &&
     provider.secretKey &&

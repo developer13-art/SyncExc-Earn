@@ -15,7 +15,7 @@ import {
   OfferwallRequestContext,
   submitOfferwallTask,
 } from '../providers/offerwall-me.client';
-import { isOfferwallMeConfigured } from '../providers/offerwall-me.identity';
+import { getOfferwallMeConfigurationDiagnostics, isOfferwallMeConfigured } from '../providers/offerwall-me.identity';
 
 const INTEGRATION_ID = 'offerwall-me';
 const SUPPORTED_OFFER_TYPES = new Set(['offer', 'task', 'shortlink', 'ptc']);
@@ -156,6 +156,7 @@ export async function setOfferwallMeEnabled(enabled: boolean, actorUserId: strin
 
 export async function getOfferwallMeAvailability() {
   const integration = await ensureOfferwallMeIntegration();
+  const diagnostics = getOfferwallMeConfigurationDiagnostics();
   return {
     provider: 'Offerwall.me',
     enabled: integration.available,
@@ -167,6 +168,8 @@ export async function getOfferwallMeAvailability() {
     postbackUrl: config.offerwallMe.postbackUrl,
     currency: config.offerwallMe.defaultCurrency,
     configuredExchangeRate: config.offerwallMe.exchangeRate,
+    environmentEnabled: diagnostics.enabled,
+    missingConfiguration: diagnostics.missing,
   };
 }
 

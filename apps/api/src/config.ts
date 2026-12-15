@@ -78,13 +78,13 @@ export const config = {
   offerwallMe: {
     apiKey: optional('OFFERWALL_ME_API_KEY') || optional('OFFERWALL_APP_ID'),
     secretKey: optional('OFFERWALL_ME_SECRET_KEY') || optional('OFFERWALL_SECRET'),
-    bearerToken: optional('OFFERWALL_ME_BEARER_TOKEN'),
+    bearerToken: optional('OFFERWALL_ME_BEARER_TOKEN') || optional('OFFERWALL_BEARER_TOKEN'),
     postbackUrl: optional(
       'OFFERWALL_ME_POSTBACK_URL',
       'https://earn.syncexc.com/api/postback/offerwall-me'
     ),
     baseUrl: optional('OFFERWALL_ME_BASE_URL', 'https://offerwall.me'),
-    enabled: optional('OFFERWALL_ME_ENABLED', 'false').toLowerCase() === 'true',
+    enabled: (optional('OFFERWALL_ME_ENABLED') || optional('OFFERWALL_ENABLED', 'false')).toLowerCase() === 'true',
     identityTtlSeconds: optionalInt('OFFERWALL_ME_IDENTITY_TTL_SECONDS', 3600),
     defaultCurrency: optional('OFFERWALL_ME_DEFAULT_CURRENCY', 'NGN'),
     exchangeRate: optional('OFFERWALL_ME_EXCHANGE_RATE', '1300'),
