@@ -126,33 +126,17 @@ router.get('/open/:launchId', async (req, res, next) => {
 
 router.get('/availability', async (req, res, next) => {
   try {
-    const context = await getRequestContext(req);
-    const results = await Promise.allSettled(
-      inventoryTypes.map((type) => getOfferwallMeInventory(type, context))
-    );
-    const successful: Array<{
-      type: OfferwallInventoryType;
-      count: number | null;
-      status: 'available' | 'unavailable';
-    }> = [];
-    results.forEach((result, index) => {
-      successful.push(result.status === 'fulfilled'
-        ? { type: inventoryTypes[index], count: result.value.length, status: 'available' }
-        : { type: inventoryTypes[index], count: null, status: 'unavailable' });
-    });
     const health = await getOfferwallMeAvailability();
-    const successCount = results.filter((result) => result.status === 'fulfilled').length;
     res.json({
       success: true,
       data: {
         ...health,
-        status: successCount === inventoryTypes.length ? 'available' : successCount > 0 ? 'degraded' : 'unavailable',
-        available: health.enabled && successCount > 0,
-        categories: successful,
+        status: health.enabled ? 'configured' : 'unavailable',
+        available: health.enabled,
       },
     });
   } catch (error) {
-    sendProviderError(error, res, next);
+    next(error);
   }
 });
 
