@@ -38,70 +38,89 @@ export function TasksPage() {
   const [sort, setSort] = useState('reward-desc');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [providerLoading, setProviderLoading] = useState(false);
   const [error, setError] = useState('');
   const [providerUnavailable, setProviderUnavailable] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    setLoading(true);
     const params = new URLSearchParams();
     params.set('page', '1');
     params.set('pageSize', '50');
     Promise.all([
-      api.get(`/api/tasks?${params.toString()}`),
+      api.get(`/api/tasks?${params.toString()}`).catch(() => null),
       api.get('/api/providers/offerwall-me/availability').catch(() => null),
     ])
       .then(async ([directResponse, availabilityResponse]) => {
         const providerEnabled = availabilityResponse?.data?.data?.enabled === true;
-        const directResult = { status: 'fulfilled' as const, value: directResponse };
-        const providerResults: PromiseSettledResult<{ data: { data?: { items?: unknown } } }>[] = [];
-        if (providerEnabled) {
-          for (const type of PROVIDER_TYPES) {
-            try {
-              const response = await api.get<{ data?: { items?: unknown } }>(`/api/providers/offerwall-me/${type}`);
-              providerResults.push({ status: 'fulfilled', value: response });
-            } catch (reason) {
-              providerResults.push({ status: 'rejected', reason });
-            }
-          }
-        }
-        const direct = directResult.status === 'fulfilled'
-          ? (directResult.value.data.data.items as Task[]).map((task) => ({ ...task, campaignType: 'direct' }))
+        const directItems = directResponse?.data?.data?.items;
+        const direct = Array.isArray(directItems)
+          ? (directItems as Task[]).map((task) => ({ ...task, campaignType: 'direct' }))
           : [];
-        const providerTasks = providerResults.flatMap((result, index) => {
-          if (result.status !== 'fulfilled') return [];
-          const items = result.value.data?.data?.items;
-          if (!Array.isArray(items)) return [];
-          return items.map((item: Record<string, unknown>, itemIndex: number) => ({
-            id: `offerwall-me:${PROVIDER_TYPES[index]}:${String(item.providerCampaignId ?? itemIndex)}`,
-            title: String(item.title ?? item.providerCampaignId ?? 'Offerwall.me task'),
-            category: String(item.category ?? 'offerwall'),
-            providerName: 'Offerwall.me',
-            rewardKobo: typeof item.rewardKobo === 'number' ? item.rewardKobo : null,
-            estimatedMinutes: typeof item.estimatedMinutes === 'number' ? item.estimatedMinutes : null,
-            status: 'active',
-            description: typeof item.description === 'string' ? item.description : undefined,
-            instructions: typeof item.instructions === 'string' ? item.instructions : undefined,
-            image: typeof item.image === 'string' ? item.image : undefined,
-            deviceRequirements: Array.isArray(item.deviceRequirements) ? item.deviceRequirements as string[] : undefined,
-            countryEligibility: Array.isArray(item.countryEligibility) ? item.countryEligibility as string[] : undefined,
-            providerCampaignId: typeof item.providerCampaignId === 'string' ? item.providerCampaignId : null,
-            campaignType: PROVIDER_TYPES[index],
-            launchPath: typeof item.launchPath === 'string' ? item.launchPath : undefined,
-            proofType: typeof item.proofType === 'string' ? item.proofType : undefined,
-          } satisfies Task));
-        });
         if (mounted) {
-          setTasks([...direct, ...providerTasks]);
-          setProviderUnavailable(!providerEnabled || providerResults.every((result) => result.status === 'rejected'));
+          setTasks(direct);
+          setLoading(false);
+          setProviderUnavailable(!providerEnabled);
+          setProviderLoading(providerEnabled);
+        }
+
+        if (!providerEnabled) return;
+
+        let successfulTypes = 0;
+        for (let index = 0; index < PROVIDER_TYPES.length; index += 2) {
+          const batch = PROVIDER_TYPES.slice(index, index + 2);
+          const results = await Promise.allSettled(batch.map(async (type) => {
+            const response = await api.get<{ data?: { items?: unknown } }>(`/api/providers/offerwall-me/${type}`);
+            const items = response.data?.data?.items;
+            if (!Array.isArray(items)) return [];
+            return items.map((value: unknown, itemIndex: number) => {
+              const item = value as Record<string, unknown>;
+              const campaignType = String(item.campaignType ?? type);
+              return {
+                id: `offerwall-me:${type}:${String(item.providerCampaignId ?? itemIndex)}`,
+                title: String(item.title ?? item.providerCampaignId ?? 'Offerwall.me task'),
+                category: campaignType,
+                providerName: 'Offerwall.me',
+                rewardKobo: typeof item.rewardKobo === 'number' ? item.rewardKobo : null,
+                estimatedMinutes: typeof item.estimatedMinutes === 'number' ? item.estimatedMinutes : null,
+                status: 'active',
+                description: typeof item.description === 'string' ? item.description : undefined,
+                instructions: typeof item.instructions === 'string' ? item.instructions : undefined,
+                image: typeof item.image === 'string' ? item.image : undefined,
+                deviceRequirements: Array.isArray(item.deviceRequirements) ? item.deviceRequirements as string[] : undefined,
+                countryEligibility: Array.isArray(item.countryEligibility) ? item.countryEligibility as string[] : undefined,
+                providerCampaignId: typeof item.providerCampaignId === 'string' ? item.providerCampaignId : null,
+                campaignType,
+                launchPath: typeof item.launchPath === 'string' ? item.launchPath : undefined,
+                proofType: typeof item.proofType === 'string' ? item.proofType : undefined,
+              } satisfies Task;
+            });
+          }));
+
+          if (!mounted) return;
+          const newTasks = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+          successfulTypes += results.filter((result) => result.status === 'fulfilled').length;
+          setTasks((current) => {
+            const byId = new Map(current.map((task) => [task.id, task]));
+            newTasks.forEach((task) => byId.set(task.id, task));
+            return [...byId.values()];
+          });
+          if (newTasks.length > 0) setProviderUnavailable(false);
+        }
+
+        if (mounted) {
+          setProviderUnavailable(successfulTypes === 0);
+          setProviderLoading(false);
         }
       })
       .catch((err) => {
-        if (mounted) setError(extractErrorMessage(err));
+        if (mounted) {
+          setError(extractErrorMessage(err));
+          setLoading(false);
+          setProviderLoading(false);
+        }
       })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
+      .finally(() => { mounted = false; });
     return () => {
       mounted = false;
     };
@@ -169,10 +188,12 @@ export function TasksPage() {
         <div className="neon-card p-5 text-sm text-rose-300">{error}</div>
       ) : visibleTasks.length === 0 ? (
         <div className="neon-card p-6">
-          <EmptyState
-            title="No tasks available"
-            description={providerUnavailable ? 'Offerwall.me inventory is currently unavailable. Try again later.' : 'No opportunities match these filters.'}
-          />
+          {providerLoading
+            ? <p className="py-10 text-center text-sm text-cyan-100">Loading partner tasks...</p>
+            : <EmptyState
+              title="No tasks available"
+              description={providerUnavailable ? 'Offerwall.me inventory is currently unavailable. Try again later.' : 'No opportunities match these filters.'}
+            />}
         </div>
       ) : (
         <div id="task-list" className="space-y-3">
