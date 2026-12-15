@@ -31,12 +31,8 @@ router.use('/campaigns', campaignRoutes);
 router.use('/admin', adminRoutes);
 router.use('/support', supportRoutes);
 router.use('/notifications', notificationRoutes);
-<<<<<<< HEAD
 router.use('/providers/offerwall-me', offerwallMeRoutes);
 router.use('/postback', offerwallMePostbackRoutes);
-=======
-router.use('/postback', webhookRoutes);
->>>>>>> c91bc7c0a8a8ba2a0feae112af1d8b2968497a25
 router.use('/webhooks', webhookRoutes);
 
 export default router;

@@ -40,13 +40,7 @@ npm run db:seed
 
 npm run dev:api
 npm run dev:web
-<<<<<<< HEAD
 ```
-
-## Offerwall.me Integration
-
-See [Offerwall.me Integration Guide](apps/api/docs/offerwall-me.md) for credentials, API behavior, test procedure, migration, production deployment, and troubleshooting. The configured callback is `https://earn.syncexc.com/api/postback/offerwall-me`.
-=======
 
 ## Offerwall.me Integration
 
@@ -105,4 +99,3 @@ npm run build --workspace @syncexc/api
 ```
 
 Do not add Redis or workers; retries are handled by Offerwall.me and PostgreSQL idempotency.
->>>>>>> c91bc7c0a8a8ba2a0feae112af1d8b2968497a25

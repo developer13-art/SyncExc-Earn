@@ -281,7 +281,7 @@ function matchesDevice(item: OfferwallInventoryItem, userAgent?: string): boolea
 }
 
 function sanitizeProviderData(value: unknown): Prisma.InputJsonValue | undefined {
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeProviderData(item)).filter((item): item is Prisma.InputJsonValue => item !== undefined);
   }

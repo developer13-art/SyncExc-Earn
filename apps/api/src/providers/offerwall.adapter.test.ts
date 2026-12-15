@@ -8,7 +8,7 @@ process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret';
 process.env.OFFERWALL_APP_ID ??= 'public-test-key';
 process.env.OFFERWALL_SECRET ??= 'private-test-secret';
 
-const { offerwallAdapter } = await import('./offerwall.adapter');
+const { offerwallAdapter } = require('./offerwall.adapter') as typeof import('./offerwall.adapter');
 
 function verify(body: Record<string, unknown>) {
   return offerwallAdapter.verifyCallback({ rawBody: body, query: {} });

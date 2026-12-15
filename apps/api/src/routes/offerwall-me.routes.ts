@@ -103,9 +103,16 @@ router.get('/availability', async (req, res, next) => {
     const results = await Promise.allSettled(
       inventoryTypes.map((type) => getOfferwallMeInventory(type, context))
     );
-    const successful = results.flatMap((result, index) => result.status === 'fulfilled'
-      ? [{ type: inventoryTypes[index], count: result.value.length, status: 'available' }]
-      : [{ type: inventoryTypes[index], count: null, status: 'unavailable' }]);
+    const successful: Array<{
+      type: OfferwallInventoryType;
+      count: number | null;
+      status: 'available' | 'unavailable';
+    }> = [];
+    results.forEach((result, index) => {
+      successful.push(result.status === 'fulfilled'
+        ? { type: inventoryTypes[index], count: result.value.length, status: 'available' }
+        : { type: inventoryTypes[index], count: null, status: 'unavailable' });
+    });
     const health = await getOfferwallMeAvailability();
     const successCount = results.filter((result) => result.status === 'fulfilled').length;
     res.json({
