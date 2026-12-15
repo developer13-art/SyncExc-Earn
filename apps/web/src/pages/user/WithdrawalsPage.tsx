@@ -100,103 +100,104 @@ export function WithdrawalsPage() {
   if (loading) return <PageSpinner />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Withdrawals</h1>
-        <p className="mt-1 text-sm text-slate-600">Request withdrawals to your verified Nigerian bank account.</p>
-      </div>
+    <div className="neon-page">
+      <section>
+        <h1 className="neon-title">Withdraw Funds</h1>
+        <p className="neon-muted mt-1">Move your earnings securely to your bank account.</p>
+      </section>
 
-      <Card>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section className="neon-card p-5 sm:p-7">
+        <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Available balance</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">{formatKobo(availableKobo)}</p>
-            <p className="mt-1 text-xs text-slate-500">Minimum withdrawal ₦2,000</p>
+            <p className="text-sm text-slate-300">Available Balance</p>
+            <p className="mt-2 text-3xl font-black text-white sm:text-4xl">{formatKobo(availableKobo)}</p>
           </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Status</p>
-            <p className="mt-1 text-sm text-slate-700">
-              {availableKobo >= 200000 ? 'You are eligible to withdraw' : 'Keep completing tasks to reach the minimum'}
-            </p>
-          </div>
+          <span className="neon-icon text-2xl">⇧</span>
+        </div>
+        <div className="neon-divider mt-5 pt-4">
+          <p className="text-xs text-slate-400">
+            Minimum withdrawal: <span className="font-bold text-cyan-300">₦2,000.00</span>
+          </p>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 space-y-4">
           <div>
-            <label className="label">Bank account</label>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-300">
+              Withdraw to
+            </label>
             <select
-              className="input"
+              className="neon-select"
               value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
             >
-              <option value="">Select account</option>
+              <option value="">Select bank account</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.bankName} · {a.accountNumberMasked} · {a.accountName}
+                  {a.bankName} · {a.accountNumberMasked}
                 </option>
               ))}
             </select>
-            {accounts.length === 0 ? (
-              <p className="mt-2 text-xs text-slate-500">
-                No bank account yet. Add one from the Bank Accounts page.
-              </p>
-            ) : null}
+            {accounts.length === 0 && (
+              <p className="mt-2 text-xs text-amber-300">Add a verified bank account first.</p>
+            )}
           </div>
-          <Input
-            label="Amount (₦)"
-            type="number"
-            value={amountNaira}
-            onChange={(e) => setAmountNaira(e.target.value)}
-            placeholder="2000"
-          />
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-300">Amount</label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-cyan-300">₦</span>
+              <input
+                className="neon-input pl-9 text-lg font-bold"
+                type="number"
+                value={amountNaira}
+                onChange={(e) => setAmountNaira(e.target.value)}
+                placeholder="2,000.00"
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="mt-4 flex justify-end">
-          <Button onClick={submit} loading={submitting} disabled={accounts.length === 0}>
-            Request withdrawal
-          </Button>
-        </div>
-      </Card>
+        <button
+          onClick={submit}
+          disabled={submitting || accounts.length === 0}
+          className="neon-primary mt-5 w-full"
+        >
+          {submitting ? 'Processing...' : 'Confirm Withdrawal'} <span>→</span>
+        </button>
+      </section>
 
-      <Card header={<p className="text-sm font-semibold text-slate-900">Withdrawal history</p>} padded={false}>
+      <section>
+        <h2 className="neon-title mb-3 text-lg">
+          <span className="mr-2 text-cyan-300">≡</span>Recent Withdrawals
+        </h2>
         {withdrawals.length === 0 ? (
-          <div className="p-5">
+          <div className="neon-card p-6">
             <EmptyState title="No withdrawals yet" />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Reference</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Bank</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Requested</th>
-                </tr>
-              </thead>
-              <tbody>
-                {withdrawals.map((w) => (
-                  <tr key={w.id} className="border-t border-slate-100">
-                    <td className="px-4 py-3 text-xs text-slate-600">{w.reference}</td>
-                    <td className="px-4 py-3 text-slate-900">{formatKobo(w.amountKobo)}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {w.bankName} · {w.accountNumberMasked}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={statusVariant(w.status)}>{w.status.replace(/_/g, ' ')}</Badge>
-                      {w.failureReason ? (
-                        <p className="mt-1 text-xs text-red-600">{w.failureReason}</p>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{formatDateTime(w.requestedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="neon-card divide-y divide-white/10">
+            {withdrawals.map((w) => (
+              <div key={w.id} className="flex items-center gap-3 p-4">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-300/15 text-cyan-300">
+                  ⇧
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-white">Bank Transfer</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {w.bankName} · {w.accountNumberMasked}
+                  </p>
+                  <p className="mt-1 text-[10px] text-slate-500">{formatDateTime(w.requestedAt)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-black text-white">{formatKobo(w.amountKobo)}</p>
+                  <p className="mt-1 text-[10px] font-bold text-amber-300">
+                    {w.status.replace(/_/g, ' ')}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

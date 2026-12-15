@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, extractErrorMessage } from '../../lib/api';
 import { formatKobo, formatDateTime } from '../../lib/utils';
-import { Card } from '../../components/ui/Card';
-import { Badge, statusVariant } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PageSpinner } from '../../components/ui/Spinner';
 
@@ -90,16 +88,16 @@ export function MyTasksPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">My tasks</h1>
-        <p className="mt-1 text-sm text-slate-600">History of tasks you have started or completed.</p>
-      </div>
+    <div className="neon-page">
+      <section>
+        <h1 className="neon-title">My Tasks</h1>
+        <p className="neon-muted mt-1">Track every task and reward status.</p>
+      </section>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {['all', 'pending', 'approved', 'rejected', 'reversed'].map((status) => (
-          <button key={status} type="button" onClick={() => setStatusFilter(status)} className={`rounded-full px-3 py-1.5 text-xs font-medium ${statusFilter === status ? 'bg-brand-600 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
-            {status.replace(/_/g, ' ')}
+          <button key={status} type="button" onClick={() => setStatusFilter(status)} className={`neon-chip shrink-0 ${statusFilter === status ? 'neon-chip-active' : ''}`}>
+            {status === 'all' ? 'All Tasks' : status.replace(/_/g, ' ')}
           </button>
         ))}
       </div>
@@ -107,50 +105,31 @@ export function MyTasksPage() {
       {loading ? (
         <PageSpinner />
       ) : error ? (
-        <div className="rounded-md bg-red-50 p-4 text-sm text-red-700">{error}</div>
+        <div className="neon-card p-5 text-sm text-rose-300">{error}</div>
       ) : filteredItems.length === 0 ? (
-        <EmptyState
-          title="No task history"
-          description="Tasks you start will appear here."
-        />
+        <div className="neon-card p-6">
+          <EmptyState
+            title="No task history"
+            description="Tasks you start will appear here."
+          />
+        </div>
       ) : (
-        <Card padded={false}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Task</th>
-                  <th className="px-4 py-3 font-medium">Reference</th>
-                  <th className="px-4 py-3 font-medium">Started</th>
-                  <th className="px-4 py-3 font-medium">Reward</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((a) => (
-                  <tr key={a.id} className="border-t border-slate-100">
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{a.taskTitle}</p>
-                      <p className="text-xs text-slate-500">{a.providerName ?? 'Platform'}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{a.trackingReference}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(a.startedAt)}</td>
-                    <td className="px-4 py-3 text-sm text-slate-900">
-                      {a.rewardKobo !== null ? formatKobo(a.rewardKobo) : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <Badge variant={statusVariant(a.status)}>{a.status.replace(/_/g, ' ')}</Badge>
-                        {a.status === 'provider_approved' && <p className="text-xs text-slate-500">Provider submission status only; no wallet credit implied</p>}
-                        {a.credited && a.status === 'approved' && <p className="text-xs text-emerald-700">Credited</p>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <div className="space-y-3">
+          {filteredItems.map((a) => (
+            <article key={a.id} className="neon-card flex items-center gap-3 p-4">
+              <span className="neon-icon h-12 w-12">✓</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-white">{a.taskTitle}</p>
+                <p className="mt-1 text-xs text-slate-400">{a.providerName ?? 'Platform'} · {formatDateTime(a.startedAt)}</p>
+                {a.credited && a.status === 'approved' && <p className="mt-1 text-[10px] font-bold text-emerald-300">Reward credited</p>}
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-black text-cyan-300">{a.rewardKobo !== null ? formatKobo(a.rewardKobo) : '—'}</p>
+                <p className="mt-2 text-[10px] font-bold uppercase text-amber-300">{a.status.replace(/_/g, ' ')}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       )}
     </div>
   );

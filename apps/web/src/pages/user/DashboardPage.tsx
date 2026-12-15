@@ -74,12 +74,12 @@ export function DashboardPage() {
       </section>
 
       <section className="grid grid-cols-4 gap-2">
-        {{
+        { [
           ['✓', 'Browse Tasks', '/dashboard/tasks'],
           ['◎', 'Invite Friends', '/dashboard/referrals'],
           ['♛', 'Upgrade Plan', '/dashboard/membership'],
           ['♢', 'Get Help', '/dashboard/support'],
-        }.map(([icon, label, to]) => (
+        ].map(([icon, label, to]) => (
           <Link key={label} to={to} className="neon-card flex min-h-24 flex-col items-center justify-center gap-2 px-2 text-center text-xs font-bold text-slate-100 sm:text-sm">
             <span className="text-xl text-cyan-300">{icon}</span><span>{label}</span>
           </Link>

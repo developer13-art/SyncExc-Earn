@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api, extractErrorMessage } from '../../lib/api';
 import { formatKobo } from '../../lib/utils';
-import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/Toast';
 
@@ -72,52 +70,81 @@ export function TaskDetailPage() {
   if (!task) return null;
 
   return (
-    <div className="space-y-6">
-      <Link to="/dashboard/tasks" className="text-sm text-brand-700 hover:text-brand-800">
-        Back to tasks
+    <div className="neon-page">
+      <Link to="/dashboard/tasks" className="inline-flex items-center gap-2 text-sm font-bold text-cyan-300">
+        ← Back to Tasks
       </Link>
 
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">{task.title}</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {task.providerName ?? 'Platform'} · {task.category.replace(/_/g, ' ')}
+      <section className="neon-card p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <span className="neon-icon h-16 w-16 text-2xl">✓</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+              {task.category.replace(/_/g, ' ')}
             </p>
-          </div>
-          <Badge variant="success">{formatKobo(task.rewardKobo)}</Badge>
-        </div>
-
-        <p className="mt-6 whitespace-pre-line text-sm text-slate-700">{task.description}</p>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-md border border-slate-200 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Eligibility</p>
-            <p className="mt-2 text-sm text-slate-700">
-              Membership: {task.membershipEligibility.join(', ')}
-            </p>
-            <p className="text-sm text-slate-700">Countries: {task.countryEligibility.join(', ')}</p>
-            <p className="text-sm text-slate-700">Devices: {task.deviceEligibility.join(', ')}</p>
-          </div>
-          <div className="rounded-md border border-slate-200 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Timing</p>
-            <p className="mt-2 text-sm text-slate-700">
-              {task.estimatedMinutes ? `${task.estimatedMinutes} minutes` : 'Time varies'}
-            </p>
+            <h1 className="mt-2 text-xl font-black leading-tight text-white sm:text-2xl">
+              {task.title}
+            </h1>
+            <p className="mt-2 text-xs text-slate-400">{task.providerName ?? 'Platform'}</p>
           </div>
         </div>
 
-        <div className="mt-6 rounded-md bg-amber-50 p-4 text-xs text-amber-800">
-          Rewards are subject to provider verification. Starting the task does not automatically create a
-          payable reward. Complete the qualifying action to be eligible.
+        <div className="neon-divider mt-5 pt-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            Task Instructions
+          </p>
+          <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-200">
+            {task.description}
+          </p>
         </div>
 
-        <div className="mt-6 flex justify-end">
-          <Button onClick={onStart} loading={starting} disabled={task.status !== 'active'}>
-            Start task
-          </Button>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-cyan-300/10 bg-slate-950/20 p-4">
+            <p className="text-xs text-slate-400">Reward</p>
+            <p className="mt-2 text-xl font-black text-emerald-300">
+              {formatKobo(task.rewardKobo)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-cyan-300/10 bg-slate-950/20 p-4">
+            <p className="text-xs text-slate-400">Time Needed</p>
+            <p className="mt-2 text-xl font-black text-cyan-300">
+              {task.estimatedMinutes ? `${task.estimatedMinutes} min` : 'Varies'}
+            </p>
+          </div>
         </div>
-      </Card>
+
+        <div className="mt-4 rounded-2xl border border-amber-300/15 bg-amber-400/10 p-4">
+          <p className="text-xs leading-5 text-amber-100">
+            Complete the qualifying action exactly as instructed. Rewards are subject to verification and may take time to appear.
+          </p>
+        </div>
+
+        <button
+          onClick={onStart}
+          disabled={starting || task.status !== 'active'}
+          className="neon-primary mt-5 w-full"
+        >
+          {starting ? 'Starting...' : 'Start Task'} <span>→</span>
+        </button>
+      </section>
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="neon-card-soft p-4">
+          <p className="text-xs font-bold text-slate-300">Eligibility</p>
+          <p className="mt-2 text-xs leading-6 text-slate-400">
+            Membership: {task.membershipEligibility.join(', ')}
+          </p>
+          <p className="text-xs leading-6 text-slate-400">
+            Countries: {task.countryEligibility.join(', ')}
+          </p>
+        </div>
+        <div className="neon-card-soft p-4">
+          <p className="text-xs font-bold text-slate-300">Supported Devices</p>
+          <p className="mt-2 text-xs leading-6 text-slate-400">
+            {task.deviceEligibility.join(', ') || 'All devices'}
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

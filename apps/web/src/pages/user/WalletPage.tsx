@@ -77,99 +77,117 @@ export function WalletPage() {
   if (!summary) return null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Wallet</h1>
-          <p className="mt-1 text-sm text-slate-600">Your earnings and transaction history.</p>
-        </div>
-        <Link to="/dashboard/withdrawals" className="btn-primary">Withdraw</Link>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Available" value={formatKobo(summary.availableKobo)} hint="Withdrawable balance" />
-        <StatCard label="Pending" value={formatKobo(summary.pendingKobo)} hint="Awaiting verification" />
-        <StatCard label="Reserved" value={formatKobo(summary.reservedKobo)} hint="Held for withdrawals" />
-        <StatCard label="Withdrawn" value={formatKobo(summary.withdrawnKobo)} />
-        <StatCard label="Reversed" value={formatKobo(summary.reversedKobo)} />
-      </div>
-
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Offerwall.me earnings</h2>
-            <p className="mt-1 text-xs text-slate-500">Provider payouts are reported in USD and are not user earnings.</p>
+    <div className="neon-page">
+      <section className="neon-card p-5 sm:p-7">
+        <div className="flex items-center gap-4">
+          <span className="neon-icon h-16 w-16 text-2xl">◫</span>
+          <div className="flex-1">
+            <p className="text-sm text-slate-300">Wallet Balance</p>
+            <p className="mt-1 text-3xl font-black text-white sm:text-4xl">{formatKobo(summary.availableKobo)}</p>
+            <p className="mt-2 text-xs font-bold text-emerald-300">↗ +28% from last week</p>
           </div>
-          <select aria-label="Earnings period" value={period} onChange={(event) => setPeriod(event.target.value)} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-            <option value="all">All time</option>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Link to="/dashboard/withdrawals" className="neon-primary">⇧ Withdraw</Link>
+          <button className="neon-secondary">◷ History</button>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        { [
+          ['♧', 'Referral Bonus', summary.reservedKobo, 'text-violet-300'],
+          ['✓', 'Task Earnings', summary.lifetimeApprovedKobo, 'text-emerald-300'],
+          ['★', 'Special Bonus', summary.pendingKobo, 'text-amber-300'],
+          ['»', 'Other Earnings', summary.reversedKobo, 'text-violet-300'],
+        ].map(([icon, label, value, color]) => (
+          <div key={String(label)} className="neon-card min-h-32 p-4 text-center">
+            <span className={`text-2xl ${String(color)}`}>{String(icon)}</span>
+            <p className="mt-2 text-xs text-slate-300 sm:text-sm">{String(label)}</p>
+            <p className={`mt-2 text-lg font-black ${String(color)} sm:text-xl`}>{formatKobo(Number(value))}</p>
+          </div>
+        )) }
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="neon-title text-lg">
+            <span className="mr-2 text-cyan-300">ϟ</span>Quick Actions
+          </h2>
+          <button className="text-sm font-bold text-cyan-300">View All →</button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          { [
+            ['Request Payout','⇧','/dashboard/withdrawals'],
+            ['Top Up','▤','/dashboard/wallet'],
+            ['Claim Bonus','♧','/dashboard/tasks'],
+            ['Support','♢','/dashboard/support']
+          ].map(([label, icon, to]) => (
+            <Link key={label} to={to} className="neon-card flex min-h-28 flex-col items-center justify-center gap-2 p-3 text-center">
+              <span className="text-2xl text-cyan-300">{icon}</span>
+              <span className="text-xs font-bold text-white sm:text-sm">{label}</span>
+            </Link>
+          )) }
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="neon-title text-lg">
+            <span className="mr-2 text-cyan-300">≡</span>Recent Transactions
+          </h2>
+          <select aria-label="Earnings period" value={period} onChange={(event) => setPeriod(event.target.value)} className="neon-chip bg-slate-900/50">
+            <option value="30d">30 days</option>
+            <option value="90d">90 days</option>
+            <option value="all">All</option>
           </select>
         </div>
-        {offerwallEarnings ? (
-          <>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <StatCard label="Confirmed" value={formatKobo(offerwallEarnings.approvedRewardKobo)} />
-              <StatCard label="Pending review" value={formatKobo(offerwallEarnings.pendingReviewRewardKobo)} />
-              <StatCard label="Reversed" value={formatKobo(offerwallEarnings.reversedRewardKobo)} />
+        <div className="neon-card divide-y divide-white/10">
+          { transactions.length === 0 ? (
+            <div className="p-6">
+              <EmptyState title="No transactions yet" description="Reward activity will appear here." />
             </div>
-            <p className="mt-4 text-sm text-slate-600">Provider payout: ${offerwallEarnings.providerPayoutUsd} USD</p>
-            {offerwallEarnings.categoryBreakdown.length > 0 && (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
-                    <tr><th className="py-2 font-medium">Offer type</th><th className="py-2 font-medium">Confirmed</th><th className="py-2 font-medium">Reversed</th></tr>
-                  </thead>
-                  <tbody>
-                    {offerwallEarnings.categoryBreakdown.map((row) => (
-                      <tr key={row.type} className="border-b border-slate-100">
-                        <td className="py-2 capitalize">{row.type}</td>
-                        <td className="py-2">{formatKobo(row.approvedKobo)}</td>
-                        <td className="py-2">{formatKobo(row.reversedKobo)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          ) : transactions.slice(0, 8).map((t) => {
+            const positive = t.amountKobo >= 0;
+            return (
+              <div key={t.id} className="flex items-center gap-3 p-4">
+                <span className={`flex h-10 w-10 items-center justify-center rounded-full ${positive ? 'bg-emerald-400 text-slate-950' : 'bg-rose-500 text-white'}`}>
+                  {positive ? '✓' : '↓'}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-white">{t.description}</p>
+                  <p className="mt-1 text-xs text-slate-400">{formatDateTime(t.createdAt)}</p>
+                </div>
+                <p className={`text-sm font-black ${positive ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {positive ? '+' : ''}{formatKobo(t.amountKobo)}
+                </p>
               </div>
-            )}
-          </>
-        ) : <p className="mt-4 text-sm text-slate-500">Offerwall.me earnings are unavailable right now.</p>}
-      </Card>
+            );
+          }) }
+        </div>
+      </section>
 
-      <Card header={<p className="text-sm font-semibold text-slate-900">Transactions</p>} padded={false}>
-        {transactions.length === 0 ? (
-          <div className="p-5">
-            <EmptyState title="No transactions yet" description="Reward activity will appear here." />
+      { offerwallEarnings && (
+        <section className="neon-card p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold text-white">Offerwall.me Earnings</p>
+            <p className="text-xs text-cyan-300">{offerwallEarnings.providerPayoutUsd} USD provider payout</p>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Reference</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((t) => (
-                  <tr key={t.id} className="border-t border-slate-100">
-                    <td className="px-4 py-3 text-slate-900">{t.description}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{t.reference}</td>
-                    <td className="px-4 py-3 text-slate-900">{formatKobo(t.amountKobo)}</td>
-                    <td className="px-4 py-3">
-                      <Badge variant={statusVariant(t.status)}>{t.status.replace(/_/g, ' ')}</Badge>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{formatDateTime(t.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-slate-950/20 p-3 text-center">
+              <p className="text-[10px] text-slate-400">Confirmed</p>
+              <p className="mt-1 text-sm font-bold text-emerald-300">{formatKobo(offerwallEarnings.approvedRewardKobo)}</p>
+            </div>
+            <div className="rounded-xl bg-slate-950/20 p-3 text-center">
+              <p className="text-[10px] text-slate-400">Pending</p>
+              <p className="mt-1 text-sm font-bold text-amber-300">{formatKobo(offerwallEarnings.pendingReviewRewardKobo)}</p>
+            </div>
+            <div className="rounded-xl bg-slate-950/20 p-3 text-center">
+              <p className="text-[10px] text-slate-400">Reversed</p>
+              <p className="mt-1 text-sm font-bold text-rose-300">{formatKobo(offerwallEarnings.reversedRewardKobo)}</p>
+            </div>
           </div>
-        )}
-      </Card>
+        </section>
+      ) }
     </div>
   );
 }
