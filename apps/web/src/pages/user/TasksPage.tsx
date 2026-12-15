@@ -54,9 +54,17 @@ export function TasksPage() {
       .then(async ([directResponse, availabilityResponse]) => {
         const providerEnabled = availabilityResponse?.data?.data?.enabled === true;
         const directResult = { status: 'fulfilled' as const, value: directResponse };
-        const providerResults = providerEnabled
-          ? await Promise.allSettled(PROVIDER_TYPES.map((type) => api.get(`/api/providers/offerwall-me/${type}`)))
-          : [];
+        const providerResults: PromiseSettledResult<{ data: { data?: { items?: unknown } } }>[] = [];
+        if (providerEnabled) {
+          for (const type of PROVIDER_TYPES) {
+            try {
+              const response = await api.get<{ data?: { items?: unknown } }>(`/api/providers/offerwall-me/${type}`);
+              providerResults.push({ status: 'fulfilled', value: response });
+            } catch (reason) {
+              providerResults.push({ status: 'rejected', reason });
+            }
+          }
+        }
         const direct = directResult.status === 'fulfilled'
           ? (directResult.value.data.data.items as Task[]).map((task) => ({ ...task, campaignType: 'direct' }))
           : [];
