@@ -47,6 +47,24 @@ function sendProviderError(error: unknown, res: Response, next: NextFunction): v
 }
 
 function getClientIp(req: Request): string | null {
+  const headerCandidates = [
+    req.get('cf-connecting-ip'),
+    req.get('x-real-ip'),
+    req.get('x-forwarded-for')?.split(',')[0],
+  ];
+
+  for (const candidate of headerCandidates) {
+    const raw = candidate?.trim();
+    let normalized = raw?.replace(/^\[([^\]]+)\](?::\d+)?$/, '$1').replace(/^::ffff:/i, '');
+
+    if (normalized && net.isIP(normalized) === 0) {
+      const ipv4WithPort = raw?.match(/^([^:]+):(\d+)$/)?.[1];
+      if (ipv4WithPort && net.isIP(ipv4WithPort) !== 0) normalized = ipv4WithPort;
+    }
+
+    if (normalized && net.isIP(normalized) !== 0) return normalized;
+  }
+
   const address = req.ip?.startsWith('::ffff:') ? req.ip.slice(7) : req.ip;
   return address && net.isIP(address) !== 0 ? address : null;
 }
@@ -54,16 +72,25 @@ function getClientIp(req: Request): string | null {
 async function getRequestContext(req: Request) {
   const [user, ip] = await Promise.all([getUserById(req.auth!.sub), Promise.resolve(getClientIp(req))]);
   if (!ip) throw new OfferwallProviderError('Unable to resolve client IP from trusted proxy configuration', false, 400);
+
   const geo = geoip.lookup(ip);
-  const country = geo?.country?.toUpperCase();
-  if (!country || !/^[A-Z]{2}$/.test(country)) {
-    throw new OfferwallProviderError('Local IP geolocation could not determine a country for this connection', false, 400);
+  const ipCountry = geo?.country?.toUpperCase();
+  const profileCountry = user.country?.trim().toUpperCase();
+  const country = /^[A-Z]{2}$/.test(ipCountry ?? '')
+    ? ipCountry
+    : /^[A-Z]{2}$/.test(profileCountry)
+      ? profileCountry
+      : null;
+
+  if (!country) {
+    throw new OfferwallProviderError('Unable to determine a valid country for this connection', false, 400);
   }
+
   return {
     userId: req.auth!.sub,
     ip,
     country,
-    userCountry: user.country.toUpperCase(),
+    userCountry: profileCountry,
     userAgent: req.get('user-agent') ?? undefined,
   };
 }
