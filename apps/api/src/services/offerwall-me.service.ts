@@ -120,7 +120,10 @@ export async function ensureOfferwallMeIntegration() {
       enabled: config.offerwallMe.enabled,
       integrationStatus: configured ? 'configured' : 'unconfigured',
     },
-    update: {},
+    update: {
+      enabled: config.offerwallMe.enabled && configured,
+      integrationStatus: configured ? (config.offerwallMe.enabled ? 'configured' : 'disabled') : 'unconfigured',
+    },
   });
   return {
     ...row,
@@ -636,11 +639,12 @@ export async function recordOfferwallMeCallback(callback: OfferwallCallback) {
           transactionType: 'offerwall_me.reward.approved',
           description: `Offerwall.me ${callback.offerType} reward approved`,
           sourceReference: callback.transId,
-          lines: [
-            { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, debitKobo: amountKobo },
-            { accountCode: LEDGER_ACCOUNT_CODES.AVAILABLE_USER_REWARDS, creditKobo: split.userReward },
-            { accountCode: LEDGER_ACCOUNT_CODES.PLATFORM_OPERATING_REVENUE, creditKobo: split.platformMargin },
-          ],
+          lines:
+            [
+              { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, debitKobo: amountKobo },
+              { accountCode: LEDGER_ACCOUNT_CODES.AVAILABLE_USER_REWARDS, creditKobo: split.userReward },
+              { accountCode: LEDGER_ACCOUNT_CODES.PLATFORM_OPERATING_REVENUE, creditKobo: split.platformMargin },
+            ],
         });
         await tx.offerwallMeTransaction.create({
           data: {
@@ -683,10 +687,11 @@ export async function recordOfferwallMeCallback(callback: OfferwallCallback) {
           transactionType: 'offerwall_me.reward.recovery_receivable',
           description: 'Offerwall.me reversal after reward withdrawal',
           sourceReference: callback.transId,
-          lines: [
-            { accountCode: LEDGER_ACCOUNT_CODES.OFFERWALL_RECOVERY_RECEIVABLES, debitKobo: amountKobo },
-            { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, creditKobo: amountKobo },
-          ],
+          lines:
+            [
+              { accountCode: LEDGER_ACCOUNT_CODES.OFFERWALL_RECOVERY_RECEIVABLES, debitKobo: amountKobo },
+              { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, creditKobo: amountKobo },
+            ],
         });
       } else {
         const liabilityCode = reward.rewardStatus === 'pending'
@@ -700,13 +705,14 @@ export async function recordOfferwallMeCallback(callback: OfferwallCallback) {
           transactionType: 'offerwall_me.reward.reversed',
           description: 'Offerwall.me reward reversed',
           sourceReference: callback.transId,
-          lines: [
-            { accountCode: liabilityCode, debitKobo: reward.amount },
-            ...(platformMargin > 0
-              ? [{ accountCode: LEDGER_ACCOUNT_CODES.PLATFORM_OPERATING_REVENUE, debitKobo: platformMargin }]
-              : []),
-            { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, creditKobo: locked.rewardAmountKobo },
-          ],
+          lines:
+            [
+              { accountCode: liabilityCode, debitKobo: reward.amount },
+              ...(platformMargin > 0
+                ? [{ accountCode: LEDGER_ACCOUNT_CODES.PLATFORM_OPERATING_REVENUE, debitKobo: platformMargin }]
+                : []),
+              { accountCode: LEDGER_ACCOUNT_CODES.PROVIDER_RECEIVABLES, creditKobo: locked.rewardAmountKobo },
+            ],
         });
       }
       await tx.rewardRecord.update({ where: { id: reward.id }, data: { rewardStatus: 'reversed' } });

@@ -47,16 +47,19 @@ export function TasksPage() {
     const params = new URLSearchParams();
     params.set('page', '1');
     params.set('pageSize', '50');
-    Promise.allSettled([
+    Promise.all([
       api.get(`/api/tasks?${params.toString()}`),
-      ...PROVIDER_TYPES.map((type) => api.get(`/api/providers/offerwall-me/${type}`)),
+      api.get('/api/providers/offerwall-me/availability').catch(() => null),
     ])
-      .then((results) => {
-        const directResult = results[0];
+      .then(async ([directResponse, availabilityResponse]) => {
+        const providerEnabled = availabilityResponse?.data?.data?.enabled === true;
+        const directResult = { status: 'fulfilled' as const, value: directResponse };
+        const providerResults = providerEnabled
+          ? await Promise.allSettled(PROVIDER_TYPES.map((type) => api.get(`/api/providers/offerwall-me/${type}`)))
+          : [];
         const direct = directResult.status === 'fulfilled'
           ? (directResult.value.data.data.items as Task[]).map((task) => ({ ...task, campaignType: 'direct' }))
           : [];
-        const providerResults = results.slice(1);
         const providerTasks = providerResults.flatMap((result, index) => {
           if (result.status !== 'fulfilled') return [];
           const items = result.value.data?.data?.items;
@@ -82,10 +85,7 @@ export function TasksPage() {
         });
         if (mounted) {
           setTasks([...direct, ...providerTasks]);
-          setProviderUnavailable(providerResults.every((result) => result.status === 'rejected'));
-          if (directResult.status === 'rejected' && providerResults.every((result) => result.status === 'rejected')) {
-            setError(extractErrorMessage(directResult.reason));
-          }
+          setProviderUnavailable(!providerEnabled || providerResults.every((result) => result.status === 'rejected'));
         }
       })
       .catch((err) => {
