@@ -76,8 +76,8 @@ export const config = {
   },
 
   offerwallMe: {
-    apiKey: optional('OFFERWALL_ME_API_KEY'),
-    secretKey: optional('OFFERWALL_ME_SECRET_KEY'),
+    apiKey: optional('OFFERWALL_ME_API_KEY') || optional('OFFERWALL_APP_ID'),
+    secretKey: optional('OFFERWALL_ME_SECRET_KEY') || optional('OFFERWALL_SECRET'),
     bearerToken: optional('OFFERWALL_ME_BEARER_TOKEN'),
     postbackUrl: optional(
       'OFFERWALL_ME_POSTBACK_URL',
