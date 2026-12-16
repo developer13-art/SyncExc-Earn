@@ -56,6 +56,9 @@ export interface PaystackBank {
   name: string;
   code: string;
   currency: string;
+  type?: string;
+  active?: boolean;
+  is_deleted?: boolean;
 }
 
 export interface PaystackResolveAccountResponse {
@@ -103,7 +106,7 @@ export const paystack = {
     if (currency === 'NGN' && cachedBanks && cachedBanks.expiresAt > Date.now()) {
       return cachedBanks.banks;
     }
-    const { data } = await client.get('/bank', { params: { currency } });
+    const { data } = await client.get('/bank', { params: { currency, type: 'nuban', perPage: 100 } });
     const banks = data.data as PaystackBank[];
     if (currency === 'NGN') cachedBanks = { banks, expiresAt: Date.now() + 60 * 60 * 1000 };
     return banks;

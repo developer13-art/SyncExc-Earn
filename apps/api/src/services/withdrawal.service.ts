@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { prisma } from '../db/prisma';
 import {
   LEDGER_ACCOUNT_CODES,
@@ -5,6 +6,7 @@ import {
 } from '@syncexc/shared';
 import type { WithdrawalSummary, BankAccountSummary } from '@syncexc/shared';
 import {
+  AppError,
   BadRequestError,
   ForbiddenError,
   NotFoundError,
@@ -34,7 +36,10 @@ export async function listBankAccounts(userId: string): Promise<BankAccountSumma
 }
 
 export async function listNigerianBanks(): Promise<PaystackBank[]> {
-  return paystack.listBanks('NGN');
+  const banks = await paystack.listBanks('NGN');
+  return banks
+    .filter((bank) => bank.active === true && bank.is_deleted === false && bank.type?.toLowerCase() === 'nuban')
+    .sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export async function resolveBankAccount(input: {
@@ -53,9 +58,25 @@ export async function resolveBankAccount(input: {
       accountNumber: input.accountNumber,
       bankCode: input.bankCode,
     });
+    if (!resolved.account_name?.trim()) {
+      throw new BadRequestError('Paystack returned no account name for this bank account.');
+    }
     return { bankCode: bank.code, bankName: bank.name, accountName: resolved.account_name };
-  } catch {
-    throw new BadRequestError('We could not verify this account. Check the bank and account number.');
+  } catch (error) {
+    if (error instanceof BadRequestError) throw error;
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    const providerMessage = axios.isAxiosError(error) && typeof error.response?.data?.message === 'string'
+      ? error.response.data.message
+      : undefined;
+    logger.warn({ bankCode: input.bankCode, status, providerMessage }, 'Paystack account resolution failed');
+
+    if (status === 401 || status === 403) {
+      throw new AppError(503, 'BANK_VERIFICATION_UNAVAILABLE', 'Paystack rejected bank verification. Check that the API service has a valid live Paystack secret key.');
+    }
+    if (status === 400) {
+      throw new BadRequestError('Paystack could not match this account number to the selected bank. Check the details or try another active bank.');
+    }
+    throw new AppError(502, 'BANK_VERIFICATION_UNAVAILABLE', 'The bank verification service is temporarily unavailable. Please try again.');
   }
 }
 
