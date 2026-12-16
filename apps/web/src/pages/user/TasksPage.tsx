@@ -40,6 +40,7 @@ export function TasksPage() {
   const [loading, setLoading] = useState(true);
   const [providerLoading, setProviderLoading] = useState(false);
   const [error, setError] = useState('');
+  const [providerErrors, setProviderErrors] = useState<string[]>([]);
   const [providerUnavailable, setProviderUnavailable] = useState(false);
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export function TasksPage() {
             const response = await api.get<{ data?: { items?: unknown } }>(`/api/providers/offerwall-me/${type}`);
             const items = response.data?.data?.items;
             if (!Array.isArray(items)) return [];
-            return items.map((value: unknown, itemIndex: number) => {
+            const newTasks = items.map((value: unknown, itemIndex: number) => {
               const item = value as Record<string, unknown>;
               const campaignType = String(item.campaignType ?? type);
               return {
@@ -95,17 +96,23 @@ export function TasksPage() {
                 proofType: typeof item.proofType === 'string' ? item.proofType : undefined,
               } satisfies Task;
             });
+            if (mounted) {
+              setTasks((current) => {
+                const byId = new Map(current.map((task) => [task.id, task]));
+                newTasks.forEach((task) => byId.set(task.id, task));
+                return [...byId.values()];
+              });
+              setProviderUnavailable(false);
+            }
+            return newTasks;
           }));
 
           if (!mounted) return;
-          const newTasks = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
           successfulTypes += results.filter((result) => result.status === 'fulfilled').length;
-          setTasks((current) => {
-            const byId = new Map(current.map((task) => [task.id, task]));
-            newTasks.forEach((task) => byId.set(task.id, task));
-            return [...byId.values()];
-          });
-          if (newTasks.length > 0) setProviderUnavailable(false);
+          const batchErrors = results.flatMap((result, resultIndex) => result.status === 'rejected'
+            ? [`${batch[resultIndex]}: ${extractErrorMessage(result.reason)}`]
+            : []);
+          if (batchErrors.length > 0) setProviderErrors((current) => [...current, ...batchErrors]);
         }
 
         if (mounted) {
@@ -183,6 +190,12 @@ export function TasksPage() {
           </button>
         ))}
       </div>
+
+      {providerErrors.length > 0 && (
+        <div className="rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-xs text-amber-100">
+          Some partner categories failed to load: {providerErrors.join(' · ')}
+        </div>
+      )}
 
       {loading ? <PageSpinner /> : error ? (
         <div className="neon-card p-5 text-sm text-rose-300">{error}</div>
