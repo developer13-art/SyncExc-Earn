@@ -177,6 +177,28 @@
 .app-shell .text-slate-500,
 .public-shell .text-slate-500 { color: var(--ink-500); }
 
+.app-shell .text-cyan-300,
+.public-shell .text-cyan-300 { color: var(--teal-700); }
+.app-shell .text-cyan-200,
+.public-shell .text-cyan-200 { color: #24696b; }
+.app-shell .bg-cyan-300\/10,
+.public-shell .bg-cyan-300\/10 { background-color: var(--teal-100); }
+.app-shell .bg-cyan-300\/15,
+.public-shell .bg-cyan-300\/15 { background-color: #d7efed; }
+.app-shell .border-cyan-300\/10,
+.app-shell .border-cyan-300\/15,
+.app-shell .border-cyan-300\/20,
+.public-shell .border-cyan-300\/10,
+.public-shell .border-cyan-300\/15,
+.public-shell .border-cyan-300\/20 { border-color: #d2e7e5; }
+
+.app-shell .neon-card .text-white { color: var(--ink-950); }
+.app-shell .neon-card .text-slate-300 { color: var(--ink-600); }
+.app-shell .neon-card .text-slate-400 { color: var(--ink-500); }
+.app-shell .neon-card .bg-slate-950\/20 { background-color: #f8fafc; }
+.app-shell .neon-card .bg-emerald-400 { background-color: #dff3ea; color: #146c4a; }
+.app-shell .neon-icon { background: #f1f7f7; }
+
 .app-shell .border-slate-200,
 .app-shell .border-slate-100,
 .public-shell .border-slate-200,
