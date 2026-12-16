@@ -351,8 +351,10 @@ export async function getOfferwallMeInventory(
   const integration = await ensureOfferwallMeIntegration();
   if (!integration.available) throw new OfferwallProviderError('Offerwall.me is unavailable', false, 503);
 
+  const startedAt = Date.now();
   try {
     const rawItems = await fetchOfferwallInventory(type, context);
+    const fetchedAt = Date.now();
     const filtered = rawItems.filter((item) => matchesCountry(item, context.country) && matchesDevice(item, context.userAgent));
     const now = new Date();
     const normalized = await Promise.all(filtered.map(async (item) => {
@@ -363,34 +365,39 @@ export async function getOfferwallMeInventory(
       const launch = await createOfferwallMeLaunch(context.userId, type, campaignId(type, item), item.url);
       return { ...base, launchPath: `/api/providers/offerwall-me/open/${launch.id}` };
     }));
-    for (let index = 0; index < filtered.length; index += 1) {
-      const item = filtered[index];
-      const id = campaignId(type, item);
-      if (!id) continue;
-      const rewardAmountKobo = typeof normalized[index].rewardKobo === 'number' ? normalized[index].rewardKobo : null;
-      const payoutUsd = item.payout === undefined ? undefined : new Prisma.Decimal(String(item.payout));
-      await prisma.offerwallMeCampaign.upsert({
-        where: { campaignType_providerCampaignId: { campaignType: type, providerCampaignId: id } },
-        create: {
-          campaignType: type,
-          providerCampaignId: id,
-          metadata: safeMetadata(item),
-          rewardAmountKobo,
-          currency: config.offerwallMe.defaultCurrency,
-          payoutUsd,
-          countryEligibility: campaignCountries(item),
-          active: true,
-          lastSynchronizedAt: now,
-        },
-        update: {
-          metadata: safeMetadata(item),
-          rewardAmountKobo,
-          payoutUsd,
-          countryEligibility: campaignCountries(item),
-          active: true,
-          lastSynchronizedAt: now,
-        },
-      });
+    const campaignBatchSize = 10;
+    for (let index = 0; index < filtered.length; index += campaignBatchSize) {
+      const batch = filtered.slice(index, index + campaignBatchSize);
+      await Promise.all(batch.map(async (item, batchIndex) => {
+        const id = campaignId(type, item);
+        if (!id) return;
+        const rewardAmountKobo = typeof normalized[index + batchIndex].rewardKobo === 'number'
+          ? normalized[index + batchIndex].rewardKobo
+          : null;
+        const payoutUsd = item.payout === undefined ? undefined : new Prisma.Decimal(String(item.payout));
+        await prisma.offerwallMeCampaign.upsert({
+          where: { campaignType_providerCampaignId: { campaignType: type, providerCampaignId: id } },
+          create: {
+            campaignType: type,
+            providerCampaignId: id,
+            metadata: safeMetadata(item),
+            rewardAmountKobo,
+            currency: config.offerwallMe.defaultCurrency,
+            payoutUsd,
+            countryEligibility: campaignCountries(item),
+            active: true,
+            lastSynchronizedAt: now,
+          },
+          update: {
+            metadata: safeMetadata(item),
+            rewardAmountKobo,
+            payoutUsd,
+            countryEligibility: campaignCountries(item),
+            active: true,
+            lastSynchronizedAt: now,
+          },
+        });
+      }));
     }
     const synchronizedIds = filtered.map((item) => campaignId(type, item)).filter((id): id is string => Boolean(id));
     await prisma.offerwallMeCampaign.updateMany({
@@ -402,19 +409,35 @@ export async function getOfferwallMeInventory(
       data: { active: false },
     });
     await setIntegrationHealth(true);
+    logger.info({
+      provider: 'offerwall-me',
+      type,
+      receivedCount: rawItems.length,
+      eligibleCount: filtered.length,
+      providerFetchMs: fetchedAt - startedAt,
+      databaseSyncMs: Date.now() - fetchedAt,
+    }, 'Offerwall.me inventory synchronized');
     return normalized;
   } catch (error) {
     const code = error instanceof OfferwallProviderError ? String(error.statusCode ?? 'provider_error') : 'provider_error';
     await setIntegrationHealth(false, code);
-    logger.warn({ provider: 'offerwall-me', type, code }, 'Offerwall.me inventory request failed');
+    logger.warn({ provider: 'offerwall-me', type, code, durationMs: Date.now() - startedAt }, 'Offerwall.me inventory request failed');
     throw error;
   }
 }
 
-function encryptTrackingUrl(value: string): string {
+let cachedTrackingKey: Buffer | null = null;
+
+function trackingEncryptionKey(): Buffer {
+  if (cachedTrackingKey) return cachedTrackingKey;
   const secret = config.offerwallMe.secretKey;
   if (!secret) throw new Error('Offerwall.me encryption key unavailable');
-  const key = crypto.scryptSync(secret, 'syncexc-offerwall-me-launch-v1', 32);
+  cachedTrackingKey = crypto.scryptSync(secret, 'syncexc-offerwall-me-launch-v1', 32);
+  return cachedTrackingKey;
+}
+
+function encryptTrackingUrl(value: string): string {
+  const key = trackingEncryptionKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
@@ -422,10 +445,8 @@ function encryptTrackingUrl(value: string): string {
 }
 
 function decryptTrackingUrl(value: string): string {
-  const secret = config.offerwallMe.secretKey;
-  if (!secret) throw new Error('Offerwall.me encryption key unavailable');
   const packed = Buffer.from(value, 'base64');
-  const key = crypto.scryptSync(secret, 'syncexc-offerwall-me-launch-v1', 32);
+  const key = trackingEncryptionKey();
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, packed.subarray(0, 12));
   decipher.setAuthTag(packed.subarray(12, 28));
   return Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString('utf8');
