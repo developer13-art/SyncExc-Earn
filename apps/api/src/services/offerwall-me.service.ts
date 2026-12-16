@@ -450,14 +450,14 @@ export async function createOfferwallMeLaunch(
   return launch;
 }
 
-export async function consumeOfferwallMeLaunch(userId: string, launchId: string): Promise<string | null> {
+export async function consumeOfferwallMeLaunch(launchId: string): Promise<string | null> {
   const now = new Date();
   const launch = await prisma.offerwallMeLaunch.findFirst({
-    where: { id: launchId, userId, openedAt: null, expiresAt: { gt: now } },
+    where: { id: launchId, openedAt: null, expiresAt: { gt: now } },
   });
   if (!launch) return null;
   const claimed = await prisma.offerwallMeLaunch.updateMany({
-    where: { id: launch.id, userId, openedAt: null, expiresAt: { gt: now } },
+    where: { id: launch.id, openedAt: null, expiresAt: { gt: now } },
     data: { openedAt: now },
   });
   if (claimed.count !== 1) return null;

@@ -32,9 +32,6 @@ const upload = multer({
   },
 });
 
-router.use(requireAuth, requireRole('user'));
-router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
-
 function sendProviderError(error: unknown, res: Response, next: NextFunction): void {
   if (error instanceof OfferwallProviderError) {
     res.status(error.statusCode ?? 502).json({
@@ -105,15 +102,9 @@ const inventoryHandler = (type: OfferwallInventoryType): RequestHandler => async
   }
 };
 
-router.get('/offers', inventoryHandler('offers'));
-router.get('/surveys', inventoryHandler('surveys'));
-router.get('/ptc', inventoryHandler('ptc'));
-router.get('/shortlinks', inventoryHandler('shortlinks'));
-router.get('/tasks', inventoryHandler('tasks'));
-
-router.get('/open/:launchId', async (req, res, next) => {
+router.get('/open/:launchId', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }), async (req, res, next) => {
   try {
-    const destination = await consumeOfferwallMeLaunch(req.auth!.sub, req.params.launchId);
+    const destination = await consumeOfferwallMeLaunch(req.params.launchId);
     if (!destination) {
       res.status(410).json({ success: false, error: { code: 'LAUNCH_EXPIRED', message: 'This provider link has expired or was already opened' } });
       return;
@@ -123,6 +114,15 @@ router.get('/open/:launchId', async (req, res, next) => {
     next(error);
   }
 });
+
+router.use(requireAuth, requireRole('user'));
+router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
+
+router.get('/offers', inventoryHandler('offers'));
+router.get('/surveys', inventoryHandler('surveys'));
+router.get('/ptc', inventoryHandler('ptc'));
+router.get('/shortlinks', inventoryHandler('shortlinks'));
+router.get('/tasks', inventoryHandler('tasks'));
 
 router.get('/availability', async (req, res, next) => {
   try {
