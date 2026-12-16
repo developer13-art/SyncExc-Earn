@@ -6,16 +6,16 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#e5f5f4',
+          100: '#ccebea',
+          200: '#a3d8d6',
+          300: '#72bfbd',
+          400: '#43a5a4',
+          500: '#218d8c',
+          600: '#0b7778',
+          700: '#08686b',
+          800: '#095457',
+          900: '#0a4549',
         },
         surface: {
           light: '#ffffff',
@@ -25,7 +25,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          'Inter',
+          'DM Sans',
           'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
