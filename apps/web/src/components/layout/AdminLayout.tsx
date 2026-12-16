@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import { useState } from 'react';
 import { Sidebar } from '../shared/Sidebar';
 import { Topbar } from '../shared/Topbar';
 
@@ -21,12 +22,13 @@ const ADMIN_NAV = [
 ];
 
 export function AdminLayout() {
+	const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar title="Admin Control Center" links={ADMIN_NAV} />
-      <div className="flex flex-1 flex-col lg:pl-64">
-        <Topbar />
-        <main className="flex-1 p-4 lg:p-8">
+    <div className="app-shell flex min-h-screen min-w-0 max-w-full bg-transparent">
+      <Sidebar title="Admin Control Center" links={ADMIN_NAV} homeTo="/admin" open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+        <Topbar homeTo="/admin" notificationsTo="/admin/notifications" onMenu={() => setMenuOpen(true)} />
+        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-8 lg:pt-7">
           <Outlet />
         </main>
       </div>

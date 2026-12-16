@@ -13,7 +13,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+    <div className="app-shell flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="card p-6">
           <h1 className="text-xl font-semibold text-slate-900">Forgot your password?</h1>
