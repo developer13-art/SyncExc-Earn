@@ -4,6 +4,8 @@ import { validate } from '../middleware/validate';
 import { createBankAccountSchema } from '@syncexc/shared';
 import {
   listBankAccounts,
+  listNigerianBanks,
+  resolveBankAccount,
   addBankAccount,
   removeBankAccount,
 } from '../services/withdrawal.service';
@@ -11,6 +13,27 @@ import {
 const router = Router();
 
 router.use(requireAuth);
+
+router.get('/banks', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const banks = await listNigerianBanks();
+    res.json({ success: true, data: banks.map(({ code, name }) => ({ code, name })) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/resolve', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const account = await resolveBankAccount({
+      bankCode: typeof req.query.bankCode === 'string' ? req.query.bankCode : '',
+      accountNumber: typeof req.query.accountNumber === 'string' ? req.query.accountNumber : '',
+    });
+    res.json({ success: true, data: account });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {

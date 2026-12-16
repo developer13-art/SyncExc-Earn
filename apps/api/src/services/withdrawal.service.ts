@@ -9,7 +9,7 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../middleware/errorHandler';
-import { paystack } from '../lib/paystack';
+import { paystack, type PaystackBank } from '../lib/paystack';
 import { withdrawalReference, maskAccountNumber } from '../lib/helpers';
 import { postTransaction, postTransactionWithClient } from './ledger.service';
 import { notifyUser } from './notification.service';
@@ -33,6 +33,32 @@ export async function listBankAccounts(userId: string): Promise<BankAccountSumma
   }));
 }
 
+export async function listNigerianBanks(): Promise<PaystackBank[]> {
+  return paystack.listBanks('NGN');
+}
+
+export async function resolveBankAccount(input: {
+  bankCode: string;
+  accountNumber: string;
+}): Promise<{ bankCode: string; bankName: string; accountName: string }> {
+  if (!/^\d{10}$/.test(input.accountNumber)) {
+    throw new BadRequestError('Enter a valid 10-digit account number');
+  }
+  const banks = await listNigerianBanks();
+  const bank = banks.find((candidate) => candidate.code === input.bankCode);
+  if (!bank) throw new BadRequestError('Select a valid Nigerian bank');
+
+  try {
+    const resolved = await paystack.resolveAccount({
+      accountNumber: input.accountNumber,
+      bankCode: input.bankCode,
+    });
+    return { bankCode: bank.code, bankName: bank.name, accountName: resolved.account_name };
+  } catch {
+    throw new BadRequestError('We could not verify this account. Check the bank and account number.');
+  }
+}
+
 export async function addBankAccount(input: {
   userId: string;
   bankCode: string;
@@ -43,17 +69,13 @@ export async function addBankAccount(input: {
   });
   if (existing) throw new BadRequestError('Bank account already added');
 
-  const resolved = await paystack.resolveAccount({
+  const resolved = await resolveBankAccount({
     accountNumber: input.accountNumber,
     bankCode: input.bankCode,
   });
 
-  const banks = await paystack.listBanks('NGN');
-  const bank = banks.find((b) => b.code === input.bankCode);
-  if (!bank) throw new BadRequestError('Invalid bank code');
-
   const recipient = await paystack.createTransferRecipient({
-    name: resolved.account_name,
+    name: resolved.accountName,
     accountNumber: input.accountNumber,
     bankCode: input.bankCode,
   });
@@ -64,10 +86,10 @@ export async function addBankAccount(input: {
     data: {
       userId: input.userId,
       bankCode: input.bankCode,
-      bankName: bank.name,
+      bankName: resolved.bankName,
       accountNumberEncrypted: input.accountNumber,
       accountNumberMasked: maskAccountNumber(input.accountNumber),
-      accountName: resolved.account_name,
+      accountName: resolved.accountName,
       recipientCode: recipient.recipient_code,
       verificationStatus: 'verified',
       isDefault: count === 0,

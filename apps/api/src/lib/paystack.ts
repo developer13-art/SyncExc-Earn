@@ -33,6 +33,7 @@ function createClient(): AxiosInstance {
 }
 
 const client = createClient();
+let cachedBanks: { banks: PaystackBank[]; expiresAt: number } | null = null;
 
 export interface PaystackInitResponse {
   authorization_url: string;
@@ -99,8 +100,13 @@ export const paystack = {
   },
 
   async listBanks(currency = 'NGN'): Promise<PaystackBank[]> {
+    if (currency === 'NGN' && cachedBanks && cachedBanks.expiresAt > Date.now()) {
+      return cachedBanks.banks;
+    }
     const { data } = await client.get('/bank', { params: { currency } });
-    return data.data as PaystackBank[];
+    const banks = data.data as PaystackBank[];
+    if (currency === 'NGN') cachedBanks = { banks, expiresAt: Date.now() + 60 * 60 * 1000 };
+    return banks;
   },
 
   async resolveAccount(input: {
