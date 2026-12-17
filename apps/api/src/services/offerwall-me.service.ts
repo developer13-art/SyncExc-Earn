@@ -16,6 +16,7 @@ import {
   submitOfferwallTask,
 } from '../providers/offerwall-me.client';
 import { getOfferwallMeConfigurationDiagnostics, isOfferwallMeConfigured } from '../providers/offerwall-me.identity';
+import { getCurrentMembership, taskRewardLimitKobo } from './membership.service';
 
 const INTEGRATION_ID = 'offerwall-me';
 const SUPPORTED_OFFER_TYPES = new Set(['offer', 'task', 'shortlink', 'ptc']);
@@ -354,9 +355,11 @@ export async function getOfferwallMeInventory(
 
   const startedAt = Date.now();
   try {
+    const membership = await getCurrentMembership(context.userId);
+    const rewardLimit = taskRewardLimitKobo(membership.tier);
     const rawItems = await fetchOfferwallInventory(type, context);
     const fetchedAt = Date.now();
-    const filtered = rawItems.filter((item) => {
+    const eligibleItems = rawItems.filter((item) => {
       const reward = item.reward === undefined ? undefined : String(item.reward);
       const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
       // Only include if countryEligibility contains 'ALL' or 'NG', and reward >= 5000
@@ -366,6 +369,11 @@ export async function getOfferwallMeInventory(
         && rewardMinor >= 5000
         && isEligible
         && matchesDevice(item, context.userAgent);
+    });
+    const filtered = eligibleItems.filter((item) => {
+      const reward = item.reward === undefined ? undefined : String(item.reward);
+      const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
+      return rewardMinor !== null && (rewardLimit === null || rewardMinor <= rewardLimit);
     });
     const now = new Date();
     const normalized = await Promise.all(filtered.map(async (item) => {
@@ -377,14 +385,13 @@ export async function getOfferwallMeInventory(
       return { ...base, launchPath: `/api/providers/offerwall-me/open/${launch.id}` };
     }));
     const campaignBatchSize = 10;
-    for (let index = 0; index < filtered.length; index += campaignBatchSize) {
-      const batch = filtered.slice(index, index + campaignBatchSize);
+    for (let index = 0; index < eligibleItems.length; index += campaignBatchSize) {
+      const batch = eligibleItems.slice(index, index + campaignBatchSize);
       await Promise.all(batch.map(async (item, batchIndex) => {
         const id = campaignId(type, item);
         if (!id) return;
-        const rewardAmountKobo = typeof normalized[index + batchIndex].rewardKobo === 'number'
-          ? normalized[index + batchIndex].rewardKobo
-          : null;
+        const reward = item.reward === undefined ? undefined : String(item.reward);
+        const rewardAmountKobo = reward ? decimalToMinorUnits(reward) : null;
         const payoutUsd = item.payout === undefined ? undefined : new Prisma.Decimal(String(item.payout));
         await prisma.offerwallMeCampaign.upsert({
           where: { campaignType_providerCampaignId: { campaignType: type, providerCampaignId: id } },
@@ -410,7 +417,7 @@ export async function getOfferwallMeInventory(
         });
       }));
     }
-    const synchronizedIds = filtered.map((item) => campaignId(type, item)).filter((id): id is string => Boolean(id));
+    const synchronizedIds = eligibleItems.map((item) => campaignId(type, item)).filter((id): id is string => Boolean(id));
     await prisma.offerwallMeCampaign.updateMany({
       where: {
         campaignType: type,
@@ -509,6 +516,11 @@ export async function submitOfferwallMeTask(input: {
     where: { campaignType: 'tasks', providerCampaignId: input.taskId, active: true },
   });
   if (!task) throw new OfferwallProviderError('Offerwall.me task is not in current inventory', false, 404);
+  const membership = await getCurrentMembership(input.context.userId);
+  const rewardLimit = taskRewardLimitKobo(membership.tier);
+  if (rewardLimit !== null && task.rewardAmountKobo !== null && task.rewardAmountKobo > rewardLimit) {
+    throw new OfferwallProviderError('This task exceeds your membership tier reward limit', false, 403);
+  }
   const details = task.metadata as Record<string, unknown>;
   const proofType = typeof details.proof_type === 'string' ? details.proof_type.toLowerCase() : '';
   if (proofType !== 'image' && proofType !== 'text') {

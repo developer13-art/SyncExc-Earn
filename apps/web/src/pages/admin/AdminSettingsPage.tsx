@@ -12,7 +12,8 @@ export function AdminSettingsPage() {
         <p className="text-sm font-semibold text-slate-900">Configuration available</p>
         <ul className="mt-3 space-y-2 text-sm text-slate-700">
           <li>Minimum withdrawal: ₦2,000 (all tiers)</li>
-          <li>Membership pricing: Free ₦0, Earn Plus ₦1,500, Earn Pro ₦3,500</li>
+          <li>Membership pricing: Free ₦0, Earn Plus ₦2,300, Earn Pro ₦4,500</li>
+          <li>Task reward limits: Free up to ₦300, Earn Plus up to ₦1,000, Earn Pro uncapped</li>
           <li>Referral reward amount: configurable in system settings</li>
           <li>Reward split default: 70% user / 30% platform</li>
         </ul>

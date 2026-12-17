@@ -17,6 +17,12 @@ import {
   NotFoundError,
 } from '../middleware/errorHandler';
 
+export function taskRewardLimitKobo(tier: MembershipTier): number | null {
+  if (tier === 'free') return 30_000;
+  if (tier === 'plus') return 100_000;
+  return null;
+}
+
 export async function listPlans(): Promise<MembershipPlanSummary[]> {
   const plans = await prisma.membershipPlan.findMany({
     where: { status: 'active' },

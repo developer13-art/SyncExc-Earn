@@ -7,6 +7,7 @@ const PLANS = [
     period: 'forever',
     features: [
       'Access to selected eligible tasks',
+      'Tasks paying up to ₦300',
       'Personal dashboard',
       'Earnings wallet',
       'Minimum withdrawal ₦2,000',
@@ -19,11 +20,12 @@ const PLANS = [
   },
   {
     name: 'Earn Plus',
-    price: '₦1,500',
+    price: '₦2,300',
     period: 'per month',
     features: [
       'Everything in Free',
       'Additional eligible campaign inventory',
+      'Tasks paying up to ₦1,000',
       'Enhanced task filtering',
       'Advanced earnings analytics',
       'Priority support',
@@ -34,13 +36,14 @@ const PLANS = [
   },
   {
     name: 'Earn Pro',
-    price: '₦3,500',
+    price: '₦4,500',
     period: 'per month',
     features: [
       'Everything in Earn Plus',
       'Additional Pro-eligible campaign inventory',
       'Advanced activity reports',
       'Selected premium opportunities',
+      'Access to tasks paying above ₦1,000',
       'Priority support',
     ],
     cta: 'Choose Earn Pro',

@@ -11,9 +11,10 @@ import type {
   MembershipTier,
 } from '@syncexc/shared';
 import { taskAttemptReference } from '../lib/helpers';
-import { getCurrentMembership } from './membership.service';
+import { getCurrentMembership, taskRewardLimitKobo } from './membership.service';
 
 export interface ListTasksInput {
+  userId: string;
   page: number;
   pageSize: number;
   category?: string;
@@ -26,21 +27,18 @@ export async function listTasks(input: ListTasksInput): Promise<{
   items: TaskSummary[];
   total: number;
 }> {
+  const membership = await getCurrentMembership(input.userId);
+  const rewardLimit = taskRewardLimitKobo(membership.tier);
   const where: Record<string, unknown> = { status: 'active' };
 
   if (input.category) where.category = input.category;
   if (input.providerId) where.providerId = input.providerId;
 
-  const [tasks, total] = await Promise.all([
-    prisma.task.findMany({
-      where,
-      include: { provider: true },
-      orderBy: { createdAt: 'desc' },
-      skip: (input.page - 1) * input.pageSize,
-      take: input.pageSize,
-    }),
-    prisma.task.count({ where }),
-  ]);
+  const tasks = await prisma.task.findMany({
+    where,
+    include: { provider: true },
+    orderBy: { createdAt: 'desc' },
+  });
 
   const items = tasks
     .map((t) => {
@@ -61,6 +59,8 @@ export async function listTasks(input: ListTasksInput): Promise<{
     })
     .filter((t) => {
       if (t.rewardKobo < 5000) return false;
+      if (rewardLimit !== null && t.rewardKobo > rewardLimit) return false;
+      if (!t.membershipEligibility.includes(membership.tier)) return false;
       const countries = t.countryEligibility.map((country) => String(country).toUpperCase());
       if (!countries.includes('ALL') && !countries.includes('NG')) return false;
       if (input.minRewardKobo !== undefined && t.rewardKobo < input.minRewardKobo) return false;
@@ -68,17 +68,24 @@ export async function listTasks(input: ListTasksInput): Promise<{
       return true;
     });
 
-  return { items, total: items.length };
+  const total = items.length;
+  const start = (input.page - 1) * input.pageSize;
+  return { items: items.slice(start, start + input.pageSize), total };
 }
 
-export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
+export async function getTaskDetail(taskId: string, userId: string): Promise<TaskDetail> {
   const task = await prisma.task.findUnique({
     where: { id: taskId },
     include: { provider: true },
   });
   if (!task) throw new NotFoundError('Task not found');
 
+  const membership = await getCurrentMembership(userId);
   const reward = (task.rewardConfiguration as { userRewardKobo?: number } | null)?.userRewardKobo ?? 0;
+  const rewardLimit = taskRewardLimitKobo(membership.tier);
+  if (!task.membershipEligibility.includes(membership.tier) || (rewardLimit !== null && reward > rewardLimit)) {
+    throw new ForbiddenError('Your membership tier cannot access this task');
+  }
 
   return {
     id: task.id,
@@ -118,6 +125,11 @@ export async function startTask(input: {
   const membership = await getCurrentMembership(input.userId);
   if (!task.membershipEligibility.includes(membership.tier)) {
     throw new ForbiddenError('Your membership tier cannot access this task');
+  }
+  const reward = (task.rewardConfiguration as { userRewardKobo?: number } | null)?.userRewardKobo ?? 0;
+  const rewardLimit = taskRewardLimitKobo(membership.tier);
+  if (rewardLimit !== null && reward > rewardLimit) {
+    throw new ForbiddenError(`Your membership tier can only access tasks paying up to ₦${rewardLimit / 100}`);
   }
 
   if (task.provider && task.provider.status !== 'active') {

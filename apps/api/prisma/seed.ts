@@ -22,6 +22,7 @@ const MEMBERSHIP_PLANS = [
     monthlyPrice: 0,
     features: {
       taskAccess: 'selected',
+      maxTaskRewardNaira: 300,
       support: 'standard',
       analytics: 'basic',
       referral: true,
@@ -30,7 +31,7 @@ const MEMBERSHIP_PLANS = [
   },
   {
     name: 'plus',
-    monthlyPrice: 150000,
+    monthlyPrice: 230000,
     features: {
       taskAccess: 'extended',
       support: 'priority',
@@ -38,11 +39,12 @@ const MEMBERSHIP_PLANS = [
       referral: true,
       withdrawal: true,
       extendedCampaigns: true,
+      maxTaskRewardNaira: 1000,
     },
   },
   {
     name: 'pro',
-    monthlyPrice: 350000,
+    monthlyPrice: 450000,
     features: {
       taskAccess: 'premium',
       support: 'priority',
@@ -51,6 +53,7 @@ const MEMBERSHIP_PLANS = [
       withdrawal: true,
       extendedCampaigns: true,
       premiumCampaigns: true,
+      maxTaskRewardNaira: null,
     },
   },
 ];

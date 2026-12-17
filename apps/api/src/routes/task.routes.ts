@@ -17,6 +17,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = paginationSchema.parse(req.query);
     const result = await listTasks({
+      userId: req.auth!.sub,
       page: parsed.page,
       pageSize: parsed.pageSize,
       category: typeof req.query.category === 'string' ? req.query.category : undefined,
@@ -64,7 +65,7 @@ router.get('/history', async (req: Request, res: Response, next: NextFunction) =
 
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const task = await getTaskDetail(req.params.id);
+    const task = await getTaskDetail(req.params.id, req.auth!.sub);
     res.json({ success: true, data: task });
   } catch (error) {
     next(error);
