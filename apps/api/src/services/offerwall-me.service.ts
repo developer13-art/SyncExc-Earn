@@ -359,9 +359,12 @@ export async function getOfferwallMeInventory(
     const filtered = rawItems.filter((item) => {
       const reward = item.reward === undefined ? undefined : String(item.reward);
       const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
+      // Only include if countryEligibility contains 'ALL' or 'NG', and reward >= 5000
+      const eligibleCountries = campaignCountries(item).map((c) => c.toUpperCase());
+      const isEligible = eligibleCountries.includes('ALL') || eligibleCountries.includes('NG');
       return rewardMinor !== null
         && rewardMinor >= 5000
-        && matchesCountry(item, context.country)
+        && isEligible
         && matchesDevice(item, context.userAgent);
     });
     const now = new Date();
