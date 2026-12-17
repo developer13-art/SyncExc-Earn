@@ -150,8 +150,8 @@ export function TasksPage() {
       <section className="neon-card p-5 sm:p-7">
         <div className="relative z-10 max-w-md">
           <span className="inline-flex items-center gap-2 rounded-full bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-300"><span>ϟ</span> Top Tasks</span>
-          <h1 className="mt-4 text-3xl font-black leading-tight text-white sm:text-4xl">Complete Tasks<br />Earn Real Rewards</h1>
-          <p className="mt-3 max-w-sm text-sm leading-6 text-slate-300">Discover verified tasks from trusted partners and start earning today.</p>
+          <h1 className="mt-4 text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">Complete Tasks<br />Earn Real Rewards</h1>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600">Discover verified tasks from trusted partners and start earning today.</p>
           <a href="#task-list" className="neon-primary mt-5">Explore Rewards <span>→</span></a>
         </div>
         <div className="absolute right-[-3rem] top-[-2rem] h-48 w-48 rounded-full bg-cyan-300/10 blur-3xl" />
@@ -163,14 +163,14 @@ export function TasksPage() {
           value={search}
           onChange={(event) => { setSearch(event.target.value); setPage(1); }}
           placeholder="Search tasks..."
-          className="min-w-0 flex-1 border-0 bg-transparent text-sm text-white outline-none placeholder:text-slate-400"
+          className="min-w-0 flex-1 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
           aria-label="Search tasks"
         />
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value)}
           aria-label="Sort tasks"
-          className="max-w-28 rounded-xl border border-cyan-300/15 bg-slate-900/50 px-2 py-2 text-xs text-cyan-100"
+          className="max-w-28 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-700"
         >
           <option value="reward-desc">Top reward</option>
           <option value="reward-asc">Lowest</option>
@@ -217,7 +217,7 @@ export function TasksPage() {
               </div>
               <div className="min-w-0 flex-1">
                 {t.category && <span className="rounded-lg bg-sky-400/20 px-2 py-1 text-[10px] font-bold text-cyan-200">{t.category.replace(/_/g, ' ')}</span>}
-                <h2 className="mt-2 line-clamp-2 text-base font-bold leading-tight text-white sm:text-lg">{t.title}</h2>
+                <h2 className="mt-2 line-clamp-2 text-base font-semibold leading-tight text-slate-900 sm:text-lg">{t.title}</h2>
                 {t.description && <p className="mt-1 line-clamp-2 text-xs text-slate-300 sm:text-sm">{t.description}</p>}
                 <p className="mt-2 text-xs text-slate-400">◷ {t.estimatedMinutes ? `${t.estimatedMinutes} min` : 'Time varies'} <span className="mx-2">·</span> ◎ {t.providerName ?? 'Platform'}</p>
               </div>

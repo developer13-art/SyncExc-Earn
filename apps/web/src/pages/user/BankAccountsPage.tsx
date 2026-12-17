@@ -144,7 +144,7 @@ export function BankAccountsPage() {
       </div>
 
       <Card>
-        <p className="text-sm font-semibold text-white">Add bank account</p>
+        <p className="text-sm font-semibold text-slate-900">Add bank account</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="bankCode" className="label">Bank</label>
@@ -186,7 +186,7 @@ export function BankAccountsPage() {
         </div>
       </Card>
 
-      <Card header={<p className="text-sm font-semibold text-white">Your accounts</p>}>
+      <Card header={<p className="text-sm font-semibold text-slate-900">Your accounts</p>}>
         {accounts.length === 0 ? (
           <EmptyState title="No bank accounts" description="Add an account to receive withdrawals." />
         ) : (
@@ -194,7 +194,7 @@ export function BankAccountsPage() {
             {accounts.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="text-sm font-medium text-white">
+                  <p className="text-sm font-medium text-slate-900">
                     {a.bankName} · {a.accountNumberMasked}
                   </p>
                   <p className="text-xs text-slate-500">{a.accountName}</p>

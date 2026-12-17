@@ -110,7 +110,7 @@ export function WithdrawalsPage() {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-slate-300">Available Balance</p>
-            <p className="mt-2 text-3xl font-black text-white sm:text-4xl">{formatKobo(availableKobo)}</p>
+            <p className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">{formatKobo(availableKobo)}</p>
           </div>
           <span className="neon-icon text-2xl">⇧</span>
         </div>
@@ -181,14 +181,14 @@ export function WithdrawalsPage() {
                   ⇧
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-white">Bank Transfer</p>
+                  <p className="text-sm font-semibold text-slate-900">Bank Transfer</p>
                   <p className="mt-1 text-xs text-slate-400">
                     {w.bankName} · {w.accountNumberMasked}
                   </p>
                   <p className="mt-1 text-[10px] text-slate-500">{formatDateTime(w.requestedAt)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-black text-white">{formatKobo(w.amountKobo)}</p>
+                  <p className="text-sm font-bold text-slate-900">{formatKobo(w.amountKobo)}</p>
                   <p className="mt-1 text-[10px] font-bold text-amber-300">
                     {w.status.replace(/_/g, ' ')}
                   </p>

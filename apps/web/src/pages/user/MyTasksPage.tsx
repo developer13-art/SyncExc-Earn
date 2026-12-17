@@ -119,7 +119,7 @@ export function MyTasksPage() {
             <article key={a.id} className="neon-card flex items-center gap-3 p-4">
               <span className="neon-icon h-12 w-12">✓</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{a.taskTitle}</p>
+                <p className="truncate text-sm font-semibold text-slate-900">{a.taskTitle}</p>
                 <p className="mt-1 text-xs text-slate-400">{a.providerName ?? 'Platform'} · {formatDateTime(a.startedAt)}</p>
                 {a.credited && a.status === 'approved' && <p className="mt-1 text-[10px] font-bold text-emerald-300">Reward credited</p>}
               </div>

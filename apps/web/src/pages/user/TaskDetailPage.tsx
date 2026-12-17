@@ -82,7 +82,7 @@ export function TaskDetailPage() {
             <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
               {task.category.replace(/_/g, ' ')}
             </p>
-            <h1 className="mt-2 text-xl font-black leading-tight text-white sm:text-2xl">
+            <h1 className="mt-2 text-xl font-bold leading-tight text-slate-900 sm:text-2xl">
               {task.title}
             </h1>
             <p className="mt-2 text-xs text-slate-400">{task.providerName ?? 'Platform'}</p>

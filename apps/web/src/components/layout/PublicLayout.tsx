@@ -18,13 +18,13 @@ export function PublicLayout() {
 
   return (
     <div className="public-shell flex min-h-screen min-w-0 max-w-full flex-col overflow-x-clip text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-cyan-300/10 bg-[#07142b]/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
         <div className="container-page flex h-[68px] items-center justify-between gap-3 sm:h-[76px]">
           <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-300/10 text-lg font-black text-cyan-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-lg font-bold text-teal-700">
               S
             </div>
-            <span className="whitespace-nowrap text-base font-extrabold text-white sm:text-lg">SyncExc <span className="text-cyan-300">Earn</span></span>
+            <span className="whitespace-nowrap text-base font-bold text-slate-900 sm:text-lg">SyncExc <span className="text-teal-700">Earn</span></span>
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">
@@ -55,7 +55,7 @@ export function PublicLayout() {
               </>
             ) : (
               <>
-                <Link to="/login" className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/5">
+                <Link to="/login" className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
                   Sign in
                 </Link>
                 <Link to="/register" className="neon-primary min-h-10 px-4 text-sm">
@@ -67,7 +67,7 @@ export function PublicLayout() {
 
           <button
             type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/15 bg-slate-800/70 text-xl text-cyan-200 lg:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-xl text-slate-700 lg:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -78,7 +78,7 @@ export function PublicLayout() {
         </div>
 
         {open ? (
-          <div className="border-t border-cyan-300/10 bg-[#09152f] lg:hidden">
+          <div className="border-t border-slate-200 bg-white lg:hidden">
             <div className="container-page flex max-h-[calc(100dvh-68px)] flex-col gap-1 overflow-y-auto py-3">
               {NAV_LINKS.map((link) => (
                 <NavLink
@@ -87,7 +87,7 @@ export function PublicLayout() {
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
                     `rounded-xl px-3 py-3 text-sm font-semibold ${
-                      isActive ? 'bg-cyan-300/10 text-cyan-300' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      isActive ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`
                   }
                 >
@@ -124,16 +124,16 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-cyan-300/10 bg-[#08142b]">
+      <footer className="border-t border-slate-200 bg-slate-50">
         <div className="container-page flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-300/10 text-xs font-black text-cyan-300">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-xs font-bold text-teal-700">
                 S
               </div>
-              <span className="text-sm font-extrabold text-white">SyncExc <span className="text-cyan-300">Earn</span></span>
+              <span className="text-sm font-bold text-slate-900">SyncExc <span className="text-teal-700">Earn</span></span>
             </div>
-            <p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">
+            <p className="mt-2 max-w-sm text-xs leading-5 text-slate-600">
               A digital task marketplace operated by YoungDev Technologies. Genuine rewards for genuine
               qualifying activities.
             </p>
@@ -166,7 +166,7 @@ export function PublicLayout() {
             </div>
           </div>
         </div>
-        <div className="border-t border-white/10 py-4 text-center text-xs text-slate-500">
+        <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
           © {new Date().getFullYear()} YoungDev Technologies. All rights reserved.
         </div>
       </footer>

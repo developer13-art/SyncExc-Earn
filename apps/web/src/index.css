@@ -179,6 +179,12 @@
 
 .app-shell .text-cyan-300,
 .public-shell .text-cyan-300 { color: var(--teal-700); }
+.app-shell .text-emerald-300 { color: #16704d; }
+.app-shell .text-amber-300 { color: #92520a; }
+.app-shell .text-rose-300 { color: #b42318; }
+.public-shell .text-slate-300 { color: var(--ink-600); }
+.public-shell .text-slate-400 { color: var(--ink-500); }
+.public-shell .text-white { color: var(--ink-950); }
 .app-shell .text-cyan-200,
 .public-shell .text-cyan-200 { color: #24696b; }
 .app-shell .bg-cyan-300\/10,
@@ -195,6 +201,11 @@
 .app-shell .neon-card .text-white { color: var(--ink-950); }
 .app-shell .neon-card .text-slate-300 { color: var(--ink-600); }
 .app-shell .neon-card .text-slate-400 { color: var(--ink-500); }
+.app-shell .neon-card .text-slate-100 { color: #344054; }
+.app-shell .card .text-white,
+.public-shell .card .text-white { color: var(--ink-950); }
+.app-shell .card .text-slate-100,
+.public-shell .card .text-slate-100 { color: #344054; }
 .app-shell .neon-card .bg-slate-950\/20 { background-color: #f8fafc; }
 .app-shell .neon-card .bg-emerald-400 { background-color: #dff3ea; color: #146c4a; }
 .app-shell .neon-icon { background: #f1f7f7; }

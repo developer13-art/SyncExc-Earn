@@ -83,7 +83,7 @@ export function WalletPage() {
           <span className="neon-icon h-16 w-16 text-2xl">◫</span>
           <div className="flex-1">
             <p className="text-sm text-slate-300">Wallet Balance</p>
-            <p className="mt-1 text-3xl font-black text-white sm:text-4xl">{formatKobo(summary.availableKobo)}</p>
+            <p className="mt-1 text-3xl font-bold text-slate-900 sm:text-4xl">{formatKobo(summary.availableKobo)}</p>
             <p className="mt-2 text-xs font-bold text-emerald-300">↗ +28% from last week</p>
           </div>
         </div>
@@ -124,7 +124,7 @@ export function WalletPage() {
           ].map(([label, icon, to]) => (
             <Link key={label} to={to} className="neon-card flex min-h-28 flex-col items-center justify-center gap-2 p-3 text-center">
               <span className="text-2xl text-cyan-300">{icon}</span>
-              <span className="text-xs font-bold text-white sm:text-sm">{label}</span>
+              <span className="text-xs font-semibold text-slate-800 sm:text-sm">{label}</span>
             </Link>
           )) }
         </div>
@@ -154,7 +154,7 @@ export function WalletPage() {
                   {positive ? '✓' : '↓'}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-white">{t.description}</p>
+                  <p className="truncate text-sm font-semibold text-slate-900">{t.description}</p>
                   <p className="mt-1 text-xs text-slate-400">{formatDateTime(t.createdAt)}</p>
                 </div>
                 <p className={`text-sm font-black ${positive ? 'text-emerald-300' : 'text-rose-300'}`}>
@@ -169,7 +169,7 @@ export function WalletPage() {
       { offerwallEarnings && (
         <section className="neon-card p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-white">Offerwall.me Earnings</p>
+            <p className="text-sm font-semibold text-slate-900">Offerwall.me Earnings</p>
             <p className="text-xs text-cyan-300">{offerwallEarnings.providerPayoutUsd} USD provider payout</p>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
