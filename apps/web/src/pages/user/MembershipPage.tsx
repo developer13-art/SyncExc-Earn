@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, extractErrorMessage } from '../../lib/api';
 import { formatKobo, formatDateTime } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
@@ -31,6 +32,7 @@ interface Payment {
 
 export function MembershipPage() {
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [current, setCurrent] = useState<Current | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -50,7 +52,23 @@ export function MembershipPage() {
 
   useEffect(() => {
     let mounted = true;
-    load()
+    const reference = searchParams.get('reference');
+    const initialize = async () => {
+      if (reference) {
+        try {
+          await api.post(`/api/memberships/verify/${encodeURIComponent(reference)}`);
+          toast.success('Payment verified successfully');
+          setSearchParams((params) => {
+            params.delete('reference');
+            return params;
+          }, { replace: true });
+        } catch (err) {
+          toast.error(extractErrorMessage(err));
+        }
+      }
+      await load();
+    };
+    initialize()
       .catch((err) => {
         if (mounted) toast.error(extractErrorMessage(err));
       })

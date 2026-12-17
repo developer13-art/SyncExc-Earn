@@ -119,9 +119,12 @@ router.post('/paystack', async (req: Request, res: Response, next: NextFunction)
       return res.status(401).json({ success: false });
     }
 
+    const rawBody = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(JSON.stringify(req.body));
     const expected = crypto
       .createHmac('sha512', config.paystack.secretKey)
-      .update(JSON.stringify(req.body))
+      .update(rawBody)
       .digest('hex');
 
     if (expected !== signature) {
@@ -129,7 +132,9 @@ router.post('/paystack', async (req: Request, res: Response, next: NextFunction)
       return res.status(401).json({ success: false });
     }
 
-    const event = req.body as { event: string; data: Record<string, unknown> };
+    const event = (Buffer.isBuffer(req.body)
+      ? JSON.parse(rawBody.toString('utf8'))
+      : req.body) as { event: string; data: Record<string, unknown> };
     const data = event.data;
     const reference = data?.reference as string | undefined;
     if (!reference) {

@@ -7,6 +7,7 @@ import {
   getCurrentMembership,
   listPaymentHistory,
   initializeCheckout,
+  verifyAndActivateMembership,
   cancelMembership,
 } from '../services/membership.service';
 import { getUserById } from '../services/user.service';
@@ -59,6 +60,19 @@ router.post(
     }
   }
 );
+
+router.post('/verify/:reference', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await verifyAndActivateMembership(req.params.reference, req.auth!.sub);
+    const [current, history] = await Promise.all([
+      getCurrentMembership(req.auth!.sub),
+      listPaymentHistory(req.auth!.sub),
+    ]);
+    res.json({ success: true, data: { current, history } });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post('/cancel', async (req: Request, res: Response, next: NextFunction) => {
   try {

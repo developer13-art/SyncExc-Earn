@@ -270,8 +270,9 @@ function campaignCountries(item: OfferwallInventoryItem): string[] {
 }
 
 function matchesCountry(item: OfferwallInventoryItem, country: string): boolean {
+  void country;
   const eligible = campaignCountries(item).map((value) => value.toUpperCase());
-  return eligible.length === 0 || eligible.includes('ALL') || eligible.includes(country);
+  return eligible.includes('ALL') || eligible.includes('NG');
 }
 
 function matchesDevice(item: OfferwallInventoryItem, userAgent?: string): boolean {
@@ -355,7 +356,14 @@ export async function getOfferwallMeInventory(
   try {
     const rawItems = await fetchOfferwallInventory(type, context);
     const fetchedAt = Date.now();
-    const filtered = rawItems.filter((item) => matchesCountry(item, context.country) && matchesDevice(item, context.userAgent));
+    const filtered = rawItems.filter((item) => {
+      const reward = item.reward === undefined ? undefined : String(item.reward);
+      const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
+      return rewardMinor !== null
+        && rewardMinor >= 5000
+        && matchesCountry(item, context.country)
+        && matchesDevice(item, context.userAgent);
+    });
     const now = new Date();
     const normalized = await Promise.all(filtered.map(async (item) => {
       const base = normalizeInventory(type, item);

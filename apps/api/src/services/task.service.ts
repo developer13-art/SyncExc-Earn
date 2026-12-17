@@ -60,12 +60,15 @@ export async function listTasks(input: ListTasksInput): Promise<{
       };
     })
     .filter((t) => {
+      if (t.rewardKobo < 5000) return false;
+      const countries = t.countryEligibility.map((country) => String(country).toUpperCase());
+      if (!countries.includes('ALL') && !countries.includes('NG')) return false;
       if (input.minRewardKobo !== undefined && t.rewardKobo < input.minRewardKobo) return false;
       if (input.maxRewardKobo !== undefined && t.rewardKobo > input.maxRewardKobo) return false;
       return true;
     });
 
-  return { items, total };
+  return { items, total: items.length };
 }
 
 export async function getTaskDetail(taskId: string): Promise<TaskDetail> {

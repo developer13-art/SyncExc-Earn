@@ -109,12 +109,13 @@ export async function initializeCheckout(input: {
   return { authorizationUrl: init.authorization_url, reference };
 }
 
-export async function verifyAndActivateMembership(reference: string): Promise<void> {
+export async function verifyAndActivateMembership(reference: string, userId?: string): Promise<void> {
   const payment = await prisma.membershipPayment.findUnique({
     where: { paymentReference: reference },
     include: { user: true },
   });
   if (!payment) throw new NotFoundError('Payment not found');
+  if (userId && payment.userId !== userId) throw new BadRequestError('Payment does not belong to this account');
   if (payment.paymentStatus === 'successful') return;
 
   const verified = await paystack.verifyTransaction(reference);
@@ -127,10 +128,15 @@ export async function verifyAndActivateMembership(reference: string): Promise<vo
   }
 
   const metadata = (verified.metadata ?? {}) as { planName?: string };
-  const planName = metadata.planName;
-  if (!planName) throw new BadRequestError('Payment metadata missing plan');
-
-  const plan = await prisma.membershipPlan.findUnique({ where: { name: planName } });
+  let plan = metadata.planName
+    ? await prisma.membershipPlan.findUnique({ where: { name: metadata.planName } })
+    : null;
+  if (!plan || plan.monthlyPrice !== payment.amount) {
+    plan = await prisma.membershipPlan.findFirst({
+      where: { status: 'active', monthlyPrice: payment.amount },
+    });
+  }
+  if (!plan) throw new BadRequestError('Payment plan could not be determined');
   if (!plan) throw new NotFoundError('Plan not found');
 
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
