@@ -7,7 +7,7 @@ export function HomePage() {
         <div className="container-page grid gap-12 py-20 lg:grid-cols-2 lg:items-center lg:py-28">
           <div>
             <span className="badge-info">New opportunities daily</span>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl">
               Earn real rewards for real digital tasks.
             </h1>
             <p className="mt-5 max-w-xl text-base text-slate-600">

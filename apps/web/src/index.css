@@ -18,7 +18,8 @@
   }
 
   html {
-    min-width: 320px;
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -176,6 +177,8 @@
 .public-shell .text-slate-600 { color: var(--ink-600); }
 .app-shell .text-slate-500,
 .public-shell .text-slate-500 { color: var(--ink-500); }
+.app-shell .text-slate-400 { color: #78869a; }
+.app-shell .text-slate-300 { color: #66758a; }
 
 .app-shell .text-cyan-300,
 .public-shell .text-cyan-300 { color: var(--teal-700); }

@@ -109,14 +109,14 @@ export function WithdrawalsPage() {
       <section className="neon-card p-5 sm:p-7">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-slate-300">Available Balance</p>
+            <p className="text-sm font-medium text-slate-600">Available Balance</p>
             <p className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">{formatKobo(availableKobo)}</p>
           </div>
           <span className="neon-icon text-2xl">⇧</span>
         </div>
         <div className="neon-divider mt-5 pt-4">
-          <p className="text-xs text-slate-400">
-            Minimum withdrawal: <span className="font-bold text-cyan-300">₦2,000.00</span>
+          <p className="text-xs text-slate-500">
+            Minimum withdrawal: <span className="font-bold text-teal-700">₦2,000.00</span>
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export function WithdrawalsPage() {
           <div>
             <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-300">Amount</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-cyan-300">₦</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-teal-700">₦</span>
               <input
                 className="neon-input pl-9 text-lg font-bold"
                 type="number"
@@ -167,7 +167,7 @@ export function WithdrawalsPage() {
 
       <section>
         <h2 className="neon-title mb-3 text-lg">
-          <span className="mr-2 text-cyan-300">≡</span>Recent Withdrawals
+          <span className="mr-2 text-teal-700">≡</span>Recent Withdrawals
         </h2>
         {withdrawals.length === 0 ? (
           <div className="neon-card p-6">
@@ -182,7 +182,7 @@ export function WithdrawalsPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-slate-900">Bank Transfer</p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500">
                     {w.bankName} · {w.accountNumberMasked}
                   </p>
                   <p className="mt-1 text-[10px] text-slate-500">{formatDateTime(w.requestedAt)}</p>

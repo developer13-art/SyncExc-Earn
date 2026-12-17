@@ -42,7 +42,7 @@ export function DashboardPage() {
           <div className="min-w-0">
             <p className="text-base text-slate-600 sm:text-lg">Good morning,</p>
             <h1 className="truncate text-2xl font-bold text-slate-900 sm:text-3xl">{firstName} <span className="text-cyan-300">✓</span></h1>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">Let&apos;s make today productive!</p>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">Let&apos;s make today productive!</p>
           </div>
         </div>
       </section>
@@ -60,15 +60,15 @@ export function DashboardPage() {
         </div>
 
         <Link to="/dashboard/my-tasks" className="neon-card-soft flex min-w-0 items-center justify-between gap-3 p-4 sm:p-5">
-          <span className="neon-icon text-amber-300">◷</span>
-          <div className="min-w-0 text-right"><p className="text-sm font-medium text-slate-600">Pending Rewards</p><p className="mt-1 break-words text-xl font-bold tabular-nums text-amber-700 sm:text-2xl">{formatKobo(data.wallet.pendingKobo)}</p><p className="text-xs text-slate-400">Awaiting approval</p></div>
-          <span className="text-2xl text-amber-300">›</span>
+          <span className="neon-icon text-amber-700">◷</span>
+          <div className="min-w-0 text-right"><p className="text-sm font-medium text-slate-600">Pending Rewards</p><p className="mt-1 break-words text-xl font-bold tabular-nums text-amber-700 sm:text-2xl">{formatKobo(data.wallet.pendingKobo)}</p><p className="text-xs text-slate-500">Awaiting approval</p></div>
+          <span className="text-2xl text-slate-400">›</span>
         </Link>
 
         <Link to="/dashboard/wallet" className="neon-card-soft flex min-w-0 items-center justify-between gap-3 p-4 sm:col-span-2 sm:p-5 lg:col-span-1">
           <span className="neon-icon neon-green">↗</span>
           <div className="min-w-0 text-right"><p className="text-sm font-medium text-slate-600">Total Earned</p><p className="mt-1 break-words text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">{formatKobo(data.wallet.lifetimeApprovedKobo)}</p></div>
-          <span className="text-2xl text-cyan-300">›</span>
+          <span className="text-2xl text-slate-400">›</span>
         </Link>
       </section>
 
@@ -94,14 +94,14 @@ export function DashboardPage() {
             </div>
           ))}
         </div>
-        <div className="mt-2 grid grid-cols-7 text-center text-[10px] text-slate-400 sm:text-xs"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div className="mt-2 grid grid-cols-7 text-center text-[10px] text-slate-500 sm:text-xs"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between"><h2 className="neon-title"><span className="mr-2 text-cyan-300">ϟ</span>Recommended Tasks</h2><Link to="/dashboard/tasks" className="text-sm font-bold text-cyan-300">See All →</Link></div>
         <Link to="/dashboard/tasks" className="neon-card flex items-center gap-4 p-4">
           <div className="neon-icon h-14 w-14 text-2xl">✓</div>
-          <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-900">Explore verified earning tasks</p><p className="mt-1 text-xs text-slate-300">Complete actions and earn rewards instantly</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate font-semibold text-slate-900">Explore verified earning tasks</p><p className="mt-1 text-xs text-slate-500">Complete actions and earn rewards instantly</p></div>
           <span className="neon-primary min-h-11 px-4 text-xs">Start</span>
         </Link>
       </section>

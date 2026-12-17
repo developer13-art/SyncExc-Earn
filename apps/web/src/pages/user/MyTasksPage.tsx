@@ -120,12 +120,12 @@ export function MyTasksPage() {
               <span className="neon-icon h-12 w-12">✓</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-slate-900">{a.taskTitle}</p>
-                <p className="mt-1 text-xs text-slate-400">{a.providerName ?? 'Platform'} · {formatDateTime(a.startedAt)}</p>
+                <p className="mt-1 text-xs text-slate-500">{a.providerName ?? 'Platform'} · {formatDateTime(a.startedAt)}</p>
                 {a.credited && a.status === 'approved' && <p className="mt-1 text-[10px] font-bold text-emerald-300">Reward credited</p>}
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-cyan-300">{a.rewardKobo !== null ? formatKobo(a.rewardKobo) : '—'}</p>
-                <p className="mt-2 text-[10px] font-bold uppercase text-amber-300">{a.status.replace(/_/g, ' ')}</p>
+                <p className="text-sm font-bold tabular-nums text-teal-700">{a.rewardKobo !== null ? formatKobo(a.rewardKobo) : '—'}</p>
+                <p className="mt-2 text-[10px] font-bold uppercase text-amber-700">{a.status.replace(/_/g, ' ')}</p>
               </div>
             </article>
           ))}

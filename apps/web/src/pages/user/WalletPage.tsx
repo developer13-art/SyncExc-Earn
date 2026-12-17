@@ -82,7 +82,7 @@ export function WalletPage() {
         <div className="flex items-center gap-4">
           <span className="neon-icon h-16 w-16 text-2xl">◫</span>
           <div className="flex-1">
-            <p className="text-sm text-slate-300">Wallet Balance</p>
+            <p className="text-sm font-medium text-slate-600">Wallet Balance</p>
             <p className="mt-1 text-3xl font-bold text-slate-900 sm:text-4xl">{formatKobo(summary.availableKobo)}</p>
             <p className="mt-2 text-xs font-bold text-emerald-300">↗ +28% from last week</p>
           </div>
@@ -95,14 +95,14 @@ export function WalletPage() {
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         { [
-          ['♧', 'Referral Bonus', summary.reservedKobo, 'text-violet-300'],
-          ['✓', 'Task Earnings', summary.lifetimeApprovedKobo, 'text-emerald-300'],
-          ['★', 'Special Bonus', summary.pendingKobo, 'text-amber-300'],
-          ['»', 'Other Earnings', summary.reversedKobo, 'text-violet-300'],
+          ['♧', 'Referral Bonus', summary.reservedKobo, 'text-teal-700'],
+          ['✓', 'Task Earnings', summary.lifetimeApprovedKobo, 'text-emerald-700'],
+          ['★', 'Special Bonus', summary.pendingKobo, 'text-amber-700'],
+          ['»', 'Other Earnings', summary.reversedKobo, 'text-slate-700'],
         ].map(([icon, label, value, color]) => (
           <div key={String(label)} className="neon-card min-h-32 p-4 text-center">
             <span className={`text-2xl ${String(color)}`}>{String(icon)}</span>
-            <p className="mt-2 text-xs text-slate-300 sm:text-sm">{String(label)}</p>
+            <p className="mt-2 text-xs text-slate-600 sm:text-sm">{String(label)}</p>
             <p className={`mt-2 text-lg font-black ${String(color)} sm:text-xl`}>{formatKobo(Number(value))}</p>
           </div>
         )) }

@@ -33,8 +33,8 @@ export function PublicLayout() {
                 key={link.to}
                 to={link.to}
                 className={({ isActive }) =>
-                  `rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-                    isActive ? 'bg-cyan-300/10 text-cyan-300' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  `whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                    isActive ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`
                 }
               >
@@ -55,10 +55,10 @@ export function PublicLayout() {
               </>
             ) : (
               <>
-                <Link to="/login" className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                <Link to="/login" className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
                   Sign in
                 </Link>
-                <Link to="/register" className="neon-primary min-h-10 px-4 text-sm">
+                <Link to="/register" className="neon-primary min-h-10 whitespace-nowrap px-4 text-sm">
                   Get started
                 </Link>
               </>
@@ -94,7 +94,7 @@ export function PublicLayout() {
                   {link.label}
                 </NavLink>
               ))}
-              <div className="mt-2 flex flex-col gap-2 border-t border-cyan-300/10 pt-3">
+              <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
                 {user ? (
                   <>
                     <Link to="/dashboard" onClick={() => setOpen(false)} className="neon-secondary w-full">
@@ -140,28 +140,28 @@ export function PublicLayout() {
           </div>
           <div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3">
             <div>
-              <p className="mb-2 font-semibold text-white">Platform</p>
-              <ul className="space-y-2 text-slate-400">
-                <li><Link to="/how-it-works" className="hover:text-cyan-300">How it works</Link></li>
-                <li><Link to="/earn" className="hover:text-cyan-300">Earn money</Link></li>
-                <li><Link to="/membership" className="hover:text-cyan-300">Membership</Link></li>
+              <p className="mb-2 font-semibold text-slate-900">Platform</p>
+              <ul className="space-y-2 text-slate-600">
+                <li><Link to="/how-it-works" className="hover:text-teal-700">How it works</Link></li>
+                <li><Link to="/earn" className="hover:text-teal-700">Earn money</Link></li>
+                <li><Link to="/membership" className="hover:text-teal-700">Membership</Link></li>
               </ul>
             </div>
             <div>
-              <p className="mb-2 font-semibold text-white">Business</p>
-              <ul className="space-y-2 text-slate-400">
-                <li><Link to="/advertise" className="hover:text-cyan-300">Advertise</Link></li>
-                <li><Link to="/about" className="hover:text-cyan-300">About</Link></li>
-                <li><Link to="/faq" className="hover:text-cyan-300">FAQ</Link></li>
+              <p className="mb-2 font-semibold text-slate-900">Business</p>
+              <ul className="space-y-2 text-slate-600">
+                <li><Link to="/advertise" className="hover:text-teal-700">Advertise</Link></li>
+                <li><Link to="/about" className="hover:text-teal-700">About</Link></li>
+                <li><Link to="/faq" className="hover:text-teal-700">FAQ</Link></li>
               </ul>
             </div>
             <div>
-              <p className="mb-2 font-semibold text-white">Legal</p>
-              <ul className="space-y-2 text-slate-400">
-                <li><Link to="/terms" className="hover:text-cyan-300">Terms</Link></li>
-                <li><Link to="/privacy" className="hover:text-cyan-300">Privacy</Link></li>
-                <li><Link to="/policies/reward" className="hover:text-cyan-300">Reward policy</Link></li>
-                <li><Link to="/policies/withdrawal" className="hover:text-cyan-300">Withdrawal policy</Link></li>
+              <p className="mb-2 font-semibold text-slate-900">Legal</p>
+              <ul className="space-y-2 text-slate-600">
+                <li><Link to="/terms" className="hover:text-teal-700">Terms</Link></li>
+                <li><Link to="/privacy" className="hover:text-teal-700">Privacy</Link></li>
+                <li><Link to="/policies/reward" className="hover:text-teal-700">Reward policy</Link></li>
+                <li><Link to="/policies/withdrawal" className="hover:text-teal-700">Withdrawal policy</Link></li>
               </ul>
             </div>
           </div>

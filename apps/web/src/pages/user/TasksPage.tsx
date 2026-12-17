@@ -149,7 +149,7 @@ export function TasksPage() {
     <div className="neon-page">
       <section className="neon-card p-5 sm:p-7">
         <div className="relative z-10 max-w-md">
-          <span className="inline-flex items-center gap-2 rounded-full bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-300"><span>ϟ</span> Top Tasks</span>
+          <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700"><span>ϟ</span> Top Tasks</span>
           <h1 className="mt-4 text-3xl font-bold leading-tight text-slate-900 sm:text-4xl">Complete Tasks<br />Earn Real Rewards</h1>
           <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600">Discover verified tasks from trusted partners and start earning today.</p>
           <a href="#task-list" className="neon-primary mt-5">Explore Rewards <span>→</span></a>
@@ -158,7 +158,7 @@ export function TasksPage() {
       </section>
 
       <div className="neon-card-soft flex items-center gap-3 px-4 py-3">
-        <span className="text-xl text-slate-300">⌕</span>
+        <span className="text-xl text-slate-500">⌕</span>
         <input
           value={search}
           onChange={(event) => { setSearch(event.target.value); setPage(1); }}
@@ -192,7 +192,7 @@ export function TasksPage() {
       </div>
 
       {providerErrors.length > 0 && (
-        <div className="rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-xs text-amber-100">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
           Some partner categories failed to load: {providerErrors.join(' · ')}
         </div>
       )}
@@ -202,7 +202,7 @@ export function TasksPage() {
       ) : visibleTasks.length === 0 ? (
         <div className="neon-card p-6">
           {providerLoading
-            ? <p className="py-10 text-center text-sm text-cyan-100">Loading partner tasks...</p>
+            ? <p className="py-10 text-center text-sm text-slate-600">Loading partner tasks...</p>
             : <EmptyState
               title="No tasks available"
               description={providerUnavailable ? 'Offerwall.me inventory is currently unavailable. Try again later.' : 'No opportunities match these filters.'}
@@ -216,13 +216,13 @@ export function TasksPage() {
                 {t.category.toLowerCase().includes('survey') ? '✓' : t.category.toLowerCase().includes('task') ? '▣' : index % 2 ? '▧' : '◆'}
               </div>
               <div className="min-w-0 flex-1">
-                {t.category && <span className="rounded-lg bg-sky-400/20 px-2 py-1 text-[10px] font-bold text-cyan-200">{t.category.replace(/_/g, ' ')}</span>}
+                {t.category && <span className="rounded-md bg-teal-50 px-2 py-1 text-[10px] font-bold text-teal-700">{t.category.replace(/_/g, ' ')}</span>} 
                 <h2 className="mt-2 line-clamp-2 text-base font-semibold leading-tight text-slate-900 sm:text-lg">{t.title}</h2>
-                {t.description && <p className="mt-1 line-clamp-2 text-xs text-slate-300 sm:text-sm">{t.description}</p>}
-                <p className="mt-2 text-xs text-slate-400">◷ {t.estimatedMinutes ? `${t.estimatedMinutes} min` : 'Time varies'} <span className="mx-2">·</span> ◎ {t.providerName ?? 'Platform'}</p>
+                {t.description && <p className="mt-1 line-clamp-2 text-xs text-slate-600 sm:text-sm">{t.description}</p>} 
+                <p className="mt-2 text-xs text-slate-500">◷ {t.estimatedMinutes ? `${t.estimatedMinutes} min` : 'Time varies'} <span className="mx-2">·</span> ◎ {t.providerName ?? 'Platform'}</p>
               </div>
               <div className="flex w-24 shrink-0 flex-col items-end gap-3 sm:w-36">
-                {t.rewardKobo !== null && <div className="text-right"><p className="text-lg font-black text-cyan-300 sm:text-2xl">{formatKobo(t.rewardKobo)}</p></div>}
+                {t.rewardKobo !== null && <div className="text-right"><p className="text-lg font-bold tabular-nums text-teal-700 sm:text-2xl">{formatKobo(t.rewardKobo)}</p></div>} 
                 {t.providerName === 'Offerwall.me' && t.campaignType === 'tasks' ? (
                   <Link to={`/dashboard/providers/offerwall-me/tasks/${encodeURIComponent(t.providerCampaignId ?? '')}`} className="neon-primary min-h-11 w-full px-3 text-xs">Details →</Link>
                 ) : t.providerName === 'Offerwall.me' && t.launchPath ? (
