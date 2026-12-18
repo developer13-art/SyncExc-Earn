@@ -140,25 +140,20 @@ router.get('/availability', async (req, res, next) => {
   }
 });
 
-router.get('/launch', async (req, res, next) => {
+router.get('/launch', async (_req, res, next) => {
   try {
-    const health = await getOfferwallMeAvailability();
-    if (!health.enabled) {
-      res.status(503).json({ success: false, error: { code: 'OFFERWALL_ME_UNAVAILABLE', message: 'Offerwall.me is unavailable' } });
-      return;
-    }
-    const identity = createOfferwallIdentity(req.auth!.sub);
-    const url = new URL(
-      `/offerwall/${encodeURIComponent(config.offerwallMe.apiKey)}/${encodeURIComponent(req.auth!.sub)}`,
-      config.offerwallMe.baseUrl
-    );
-    url.searchParams.set('identityExpires', identity.identityExpires);
-    url.searchParams.set('identitySignature', identity.identitySignature);
-    res.json({ success: true, data: { url: url.toString(), expiresAt: Number(identity.identityExpires) } });
+    res.status(410).json({
+      success: false,
+      error: {
+        code: 'HOSTED_WALL_DISABLED',
+        message: 'The hosted wall is disabled; use individual approved offers from the marketplace.',
+      },
+    });
   } catch (error) {
-    sendProviderError(error, res, next);
+    next(error);
   }
 });
+
 
 const uploadProof: RequestHandler = (req, res, next) => {
   upload.single('proofImage')(req, res, (error: unknown) => {

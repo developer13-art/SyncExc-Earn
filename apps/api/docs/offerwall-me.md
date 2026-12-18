@@ -47,11 +47,11 @@ Authenticated routes are mounted under `/api/providers/offerwall-me`:
 | `GET /tasks` | `GET /taskapi.php` |
 | `POST /tasks/:taskId/submit` | `POST /tasksubmit.php` |
 | `GET /availability` | Live checks against each enabled inventory API |
-| `GET /launch` | Fresh signed hosted offerwall URL |
+| `GET /launch` | Hosted wall (disabled; use individually approved offers) |
 
 All inventory calls include the documented `api`, `token`, `id`, `ip`, `country`, `identityExpires`, and `identitySignature` fields. Survey requests also include the browser `user_agent` when available. Inventory calls have an 8-second timeout and retry one transient GET failure. Inventory validation and account-country/device filtering happen server-side.
 
-Provider tracking destinations returned by Offerwall.me may contain access credentials. They are retained unchanged in encrypted server storage, while the frontend receives only a short-lived, authenticated, single-use launch path. The path redirects to the exact provider URL; it is not suitable for sharing and expires after ten minutes.
+Provider tracking destinations returned by Offerwall.me may contain access credentials. They are retained unchanged in encrypted server storage, while the frontend receives only a short-lived, authenticated, single-use launch path. The path redirects to the exact provider URL only when the campaign is currently `APPROVED`, active, and unsuspended; it is not suitable for sharing and expires after ten minutes. The hosted-wall route is disabled because it would bypass individual campaign eligibility checks.
 
 Task proof submissions accept text or one JPG, PNG, or WEBP image up to 5 MB. Image content signatures are checked in addition to the declared MIME type. Offerwall.me may respond Approved or Pending. Submission acceptance does not credit a wallet; only a verified status-1 postback does.
 
@@ -65,6 +65,16 @@ The provider signature is exactly `MD5(subId + transId + reward + secretKey)`. C
 
 Callback payloads omit the signature and end-user IP from stored audit JSON. Signature status, processing result, error reason, transaction ID, offer type, and callback timestamps are retained in the existing provider callback audit table. Provider transaction IDs have a database uniqueness constraint.
 
+## Eligibility and Compliance
+
+Offerwall.me campaigns are preserved in `OfferwallMeCampaign` and evaluated centrally before any ordinary marketplace response. Every synchronized provider item is classified as `APPROVED`, `REVIEW`, or `REJECTED` from structured and text metadata. Only `APPROVED` and unsuspended campaigns appear in user inventory or can create a launch.
+
+Automatic rejection covers unavailable Nigerian targeting, gambling/wagering/lottery text, deposits or financial commitments, purchases/subscriptions, financial identity or trading requirements, unsafe destinations, invalid rewards/currencies, unsupported campaign IDs, and explicit provider denial of incentivized traffic. Missing country targeting, unknown incentivized permission, unclear requirements, sensitive identity requirements, ambiguous financial language, and rewards at or above `OFFERWALL_ME_HIGH_REWARD_REVIEW_KOBO` are held for review.
+
+Manual approval cannot override gambling, prohibited destinations, deposits, purchases, financial commitments, non-Nigerian targeting, unknown incentive permission, or unconfirmed NGN placement currency. Provider-data changes automatically re-evaluate the stored campaign and clear stale manual decisions. Every automated or manual classification is retained in `OfferwallMeEligibilityReview` with actor, old status, new status, reason, and timestamp.
+
+Before enabling live inventory, an authorized admin must record written evidence for both NGN placement currency and permitted incentivized traffic under Admin → Providers → Offerwall.me. The evidence is stored with the integration record and is not inferable from the API alone.
+
 ## Database and Deployment
 
 Apply the Prisma migration and regenerate the Prisma client:
@@ -76,7 +86,7 @@ npm run build:shared
 npm run build:api
 ```
 
-Ensure the chart of accounts includes account `1110` (`Offerwall Reward Recovery Receivables`). The migration creates it when absent; the seed also upserts it. No Redis or external worker is required.
+Ensure the chart of accounts includes account `1110` (`Offerwall Reward Recovery Receivables`). The migration creates it when absent; the seed also upserts it. Apply the eligibility migration `20261217010000_offerwall_me_eligibility` before enabling live marketplace inventory. No Redis or external worker is required.
 
 Set the placement's site currency to NGN and verify the configured 1300 exchange and rounding of 1 in Offerwall.me with a controlled placement before enabling live users. Do not multiply the returned reward by 1300 again. User balances remain the existing SyncExc Earn wallet and PostgreSQL double-entry ledger.
 
@@ -90,7 +100,7 @@ Run automated provider boundary tests:
 npm test --workspace @syncexc/api
 ```
 
-They cover signed identity generation/tampering/expiry, MD5 callback verification, decimal money parsing, inventory response validation, transient GET retries, text and multipart task submissions, and image content signatures. Database-backed ledger rollback/idempotency tests still require a PostgreSQL test database; do not run financial callback tests against production data.
+They cover signed identity generation/tampering/expiry, MD5 callback verification, decimal money parsing, inventory response validation, transient GET retries, text and multipart task submissions, image content signatures, Nigerian/non-Nigerian classification, gambling/deposit/purchase rejection, unknown permission, missing country targeting, suspicious rewards, ambiguous requirements, and manual approval safeguards. Database-backed ledger rollback/idempotency tests still require a PostgreSQL test database; do not run financial callback tests against production data.
 
 The publicly available Offerwall.me documentation specifies its dashboard test-postback feature only generally; it does not define a test marker, reserved transaction ID, or a no-credit callback contract. Do not infer a test flag or send an approval test using a real user's `subId`. For a callback smoke test, use a dedicated non-production placement and database and a `subId` that cannot identify a production account. Verify a successful signature and the HTTP 200 `ok` response. A signed callback for an unknown user is recorded as `unknown_user` and cannot credit anyone. Configure the dashboard test feature only according to the test values and instructions shown in the current publisher dashboard.
 

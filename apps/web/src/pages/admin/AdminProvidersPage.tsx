@@ -21,6 +21,10 @@ export function AdminProvidersPage() {
   const [diagnostics, setDiagnostics] = useState<Record<string, unknown> | null>(null);
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([]);
   const [events, setEvents] = useState<Record<string, unknown>[]>([]);
+  const [offers, setOffers] = useState<Record<string, unknown>[]>([]);
+  const [offerStatus, setOfferStatus] = useState('REVIEW');
+  const [complianceCurrencyEvidence, setComplianceCurrencyEvidence] = useState('');
+  const [complianceIncentiveEvidence, setComplianceIncentiveEvidence] = useState('');
   const [search, setSearch] = useState('');
 
   const load = async () => {
@@ -39,7 +43,7 @@ export function AdminProvidersPage() {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([load(), loadOfferwallDiagnostics()])
+    Promise.all([load(), loadOfferwallDiagnostics(), loadOfferwallOffers()])
       .catch((err) => { if (mounted) toast.error(extractErrorMessage(err)); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
@@ -61,6 +65,64 @@ export function AdminProvidersPage() {
     try {
       await api.patch('/api/admin/providers/offerwall-me/enabled', { enabled });
       toast.success(enabled ? 'Offerwall.me enabled' : 'Offerwall.me disabled');
+      await loadOfferwallDiagnostics();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const loadOfferwallOffers = async (status = offerStatus) => {
+    try {
+      const response = await api.get(`/api/admin/providers/offerwall-me/offers?page=1&pageSize=50&status=${encodeURIComponent(status)}`);
+      setOffers(response.data.data.items as Record<string, unknown>[]);
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const reviewOffer = async (id: string, decision: 'APPROVED' | 'REJECTED') => {
+    const reason = window.prompt(`${decision === 'APPROVED' ? 'Approval' : 'Rejection'} reason (required)`)?.trim();
+    if (!reason) return;
+    try {
+      await api.patch(`/api/admin/providers/offerwall-me/offers/${id}/review`, { decision, reason });
+      toast.success(`Offer ${decision.toLowerCase()}`);
+      await loadOfferwallOffers();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const suspendOffer = async (id: string) => {
+    const reason = window.prompt('Suspension reason (required)')?.trim();
+    if (!reason) return;
+    try {
+      await api.patch(`/api/admin/providers/offerwall-me/offers/${id}/suspend`, { reason });
+      toast.success('Offer suspended');
+      await loadOfferwallOffers();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const reevaluateOffer = async (id: string) => {
+    try {
+      await api.post(`/api/admin/providers/offerwall-me/offers/${id}/re-evaluate`, { reason: 'Administrator requested re-evaluation' });
+      toast.success('Offer re-evaluated');
+      await loadOfferwallOffers();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const confirmCompliance = async (currencyConfirmed: boolean, incentivizedConfirmed: boolean) => {
+    try {
+      await api.patch('/api/admin/providers/offerwall-me/compliance', {
+        currencyConfirmed,
+        currencyEvidence: complianceCurrencyEvidence,
+        incentivizedConfirmed,
+        incentivizedEvidence: complianceIncentiveEvidence,
+      });
+      toast.success('Offerwall compliance confirmations updated');
       await loadOfferwallDiagnostics();
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -171,6 +233,56 @@ export function AdminProvidersPage() {
             </div>
           </>
         ) : <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-600">Provider diagnostics are unavailable or your role does not have provider-management access.</p>}
+
+        <Card>
+          <h3 className="text-base font-semibold text-slate-900">Provider permission confirmations</h3>
+          <p className="mt-1 text-sm text-slate-600">Record documented evidence before an offer can be approved. Both confirmations are mandatory for marketplace approval.</p>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            <label className="text-sm text-slate-700">NGN currency evidence
+              <input value={complianceCurrencyEvidence} onChange={(event) => setComplianceCurrencyEvidence(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="Email, placement setting, or document reference" />
+            </label>
+            <label className="text-sm text-slate-700">Incentivized traffic evidence
+              <input value={complianceIncentiveEvidence} onChange={(event) => setComplianceIncentiveEvidence(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="Partner agreement or written confirmation" />
+            </label>
+          </div>
+          <button type="button" className="btn-primary mt-4" onClick={() => confirmCompliance(true, true)}>Confirm currency and incentivized traffic</button>
+        </Card>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={offerStatus} onChange={(event) => { setOfferStatus(event.target.value); void loadOfferwallOffers(event.target.value); }} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
+            <option value="REVIEW">Review</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="">All statuses</option>
+          </select>
+          <button type="button" className="btn-secondary" onClick={() => loadOfferwallOffers()}>Refresh offers</button>
+        </div>
+
+        {offers.length > 0 && (
+          <Card padded={false}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-slate-600"><tr><th className="px-4 py-3">Offer</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Country / Traffic / Currency</th><th className="px-4 py-3">Reward</th><th className="px-4 py-3">Reasons</th><th className="px-4 py-3">Actions</th></tr></thead>
+                <tbody>{offers.map((item) => {
+                  const metadata = item.metadata && typeof item.metadata === 'object' ? item.metadata as Record<string, unknown> : {};
+                  const title = typeof metadata.title === 'string' ? metadata.title : typeof metadata.name === 'string' ? metadata.name : String(item.providerCampaignId);
+                  const description = typeof metadata.description === 'string' ? metadata.description : 'No original description stored';
+                  const reasons = Array.isArray(item.eligibilityReasons) ? item.eligibilityReasons as string[] : [];
+                  return (
+                    <tr key={String(item.id)} className="border-t border-slate-100 align-top">
+                      <td className="max-w-sm px-4 py-3"><p className="font-medium text-slate-900">{title}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{description}</p><p className="mt-1 font-mono text-xs text-slate-500">{String(item.providerCampaignId)} · {String(item.destinationHost ?? 'No host')}</p></td>
+                      <td className="px-4 py-3"><Badge variant={statusVariant(String(item.eligibilityStatus))}>{String(item.eligibilityStatus)}</Badge>{item.suspendedAt ? <p className="mt-1 text-xs text-red-700">Suspended</p> : null}</td>
+                      <td className="px-4 py-3 text-xs">Nigeria: {item.nigeriaConfirmed ? 'Confirmed' : 'Unknown'}<br />Incentivized: {item.incentivizedConfirmed ? 'Confirmed' : 'Unknown'}<br />Currency: {item.currencyConfirmed ? 'Confirmed' : 'Unknown'}</td>
+                      <td className="px-4 py-3 text-xs">{item.rewardAmountKobo == null ? 'Invalid' : `₦${Number(item.rewardAmountKobo) / 100}`}<br />User: {item.userRewardAmountKobo == null ? '—' : `₦${Number(item.userRewardAmountKobo) / 100}`}<br />USD payout: {String(item.payoutUsd ?? '—')}</td>
+                      <td className="max-w-xs px-4 py-3 text-xs text-slate-600">{reasons.length ? reasons.join(', ') : 'No classification reasons'}</td>
+                      <td className="px-4 py-3"><div className="flex min-w-36 flex-wrap gap-2"><button type="button" className="btn-primary px-2 py-1 text-xs" onClick={() => reviewOffer(String(item.id), 'APPROVED')}>Approve</button><button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => reviewOffer(String(item.id), 'REJECTED')}>Reject</button><button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => suspendOffer(String(item.id))}>Suspend</button><button type="button" className="btn-secondary px-2 py-1 text-xs" onClick={() => reevaluateOffer(String(item.id))}>Re-evaluate</button></div></td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+          </Card>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search provider transactions" className="min-w-60 rounded-md border border-slate-300 px-3 py-2 text-sm" />

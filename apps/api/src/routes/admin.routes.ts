@@ -21,6 +21,13 @@ import {
   getOfferwallMeAvailability,
   setOfferwallMeEnabled,
 } from '../services/offerwall-me.service';
+import {
+  confirmOfferwallCompliance,
+  listOfferwallCampaigns,
+  reevaluateOfferwallCampaign,
+  reviewOfferwallCampaign,
+  suspendOfferwallCampaign,
+} from '../services/offerwall-me-eligibility.service';
 
 const router = Router();
 
@@ -437,6 +444,100 @@ router.get('/providers/offerwall-me/diagnostics', requireAdminRole('provider_man
         rewardLiabilities: rewardLiabilities.map((item) => ({ status: item.rewardStatus, amountKobo: item._sum.amount ?? 0 })),
       },
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/providers/offerwall-me/offers', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const parsed = paginationSchema.parse(req.query);
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    const result = await listOfferwallCampaigns({ status, page: parsed.page, pageSize: parsed.pageSize });
+    res.json({
+      success: true,
+      data: {
+        items: result.items.map((item) => ({
+          id: item.id,
+          campaignType: item.campaignType,
+          providerCampaignId: item.providerCampaignId,
+          eligibilityStatus: item.eligibilityStatus,
+          eligibilityReasons: item.eligibilityReasons,
+          metadata: item.metadata,
+          providerRewardAmount: item.providerRewardAmount?.toString() ?? null,
+          providerRewardCurrency: item.providerRewardCurrency,
+          rewardAmountKobo: item.rewardAmountKobo,
+          userRewardAmountKobo: item.userRewardAmountKobo,
+          payoutUsd: item.payoutUsd?.toString() ?? null,
+          countryEligibility: item.countryEligibility,
+          destinationHost: item.destinationHost,
+          nigeriaConfirmed: item.nigeriaConfirmed,
+          incentivizedConfirmed: item.incentivizedConfirmed,
+          currencyConfirmed: item.currencyConfirmed,
+          decisionBy: item.decisionBy,
+          decisionAt: item.decisionAt?.toISOString() ?? null,
+          manualDecisionReason: item.manualDecisionReason,
+          suspendedAt: item.suspendedAt?.toISOString() ?? null,
+          suspensionReason: item.suspensionReason,
+          active: item.active,
+          lastSynchronizedAt: item.lastSynchronizedAt.toISOString(),
+          eligibilityReviews: item.eligibilityReviews,
+        })),
+        page: parsed.page,
+        pageSize: parsed.pageSize,
+        total: result.total,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/providers/offerwall-me/offers/:id/review', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    if (req.body?.decision !== 'APPROVED' && req.body?.decision !== 'REJECTED') {
+      return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'decision must be APPROVED or REJECTED' } });
+    }
+    const result = await reviewOfferwallCampaign({ campaignId: req.params.id, actorUserId: req.auth!.sub, decision: req.body.decision, reason: typeof req.body.reason === 'string' ? req.body.reason : '' });
+    if (!result) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Offer not found' } });
+    res.json({ success: true, data: { eligibilityStatus: result.eligibilityStatus } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/providers/offerwall-me/offers/:id/suspend', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!reason) return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'A suspension reason is required' } });
+    const result = await suspendOfferwallCampaign({ campaignId: req.params.id, actorUserId: req.auth!.sub, reason });
+    if (!result) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Offer not found' } });
+    res.json({ success: true, data: { suspendedAt: result.suspendedAt } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/providers/offerwall-me/offers/:id/re-evaluate', requireAdminRole('provider_manager', 'operations_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const result = await reevaluateOfferwallCampaign({ campaignId: req.params.id, actorUserId: req.auth!.sub, reason: typeof req.body?.reason === 'string' ? req.body.reason : '' });
+    if (!result) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Offer not found' } });
+    res.json({ success: true, data: { eligibilityStatus: result.eligibilityStatus } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/providers/offerwall-me/compliance', requireAdminRole('provider_manager', 'super_admin'), async (req, res, next) => {
+  try {
+    const result = await confirmOfferwallCompliance({
+      actorUserId: req.auth!.sub,
+      currencyConfirmed: req.body?.currencyConfirmed === true,
+      currencyEvidence: typeof req.body?.currencyEvidence === 'string' ? req.body.currencyEvidence : '',
+      incentivizedConfirmed: req.body?.incentivizedConfirmed === true,
+      incentivizedEvidence: typeof req.body?.incentivizedEvidence === 'string' ? req.body.incentivizedEvidence : '',
+    });
+    res.json({ success: true, data: { placementCurrency: result.placementCurrency, currencyConfirmedAt: result.currencyConfirmedAt, incentivizedTrafficConfirmedAt: result.incentivizedTrafficConfirmedAt } });
   } catch (error) {
     next(error);
   }

@@ -17,6 +17,7 @@ import {
 } from '../providers/offerwall-me.client';
 import { getOfferwallMeConfigurationDiagnostics, isOfferwallMeConfigured } from '../providers/offerwall-me.identity';
 import { getCurrentMembership, taskRewardLimitKobo } from './membership.service';
+import { offerCampaignId, synchronizeOfferwallCampaigns } from './offerwall-me-eligibility.service';
 
 const INTEGRATION_ID = 'offerwall-me';
 const SUPPORTED_OFFER_TYPES = new Set(['offer', 'task', 'shortlink', 'ptc']);
@@ -359,73 +360,37 @@ export async function getOfferwallMeInventory(
     const rewardLimit = taskRewardLimitKobo(membership.tier);
     const rawItems = await fetchOfferwallInventory(type, context);
     const fetchedAt = Date.now();
-    const eligibleItems = rawItems.filter((item) => {
-      const reward = item.reward === undefined ? undefined : String(item.reward);
-      const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
-      // Only include if countryEligibility contains 'ALL' or 'NG', and reward >= 5000
-      const eligibleCountries = campaignCountries(item).map((c) => c.toUpperCase());
-      const isEligible = eligibleCountries.includes('ALL') || eligibleCountries.includes('NG');
+    await synchronizeOfferwallCampaigns(type, rawItems);
+    const synchronizedIds = rawItems.map((item) => offerCampaignId(item));
+    const approvedCampaigns = await prisma.offerwallMeCampaign.findMany({
+      where: {
+        campaignType: type,
+        providerCampaignId: { in: synchronizedIds },
+        active: true,
+        eligibilityStatus: 'APPROVED',
+        suspendedAt: null,
+      },
+    });
+    const approvedById = new Map(approvedCampaigns.map((campaign) => [campaign.providerCampaignId, campaign]));
+    const filtered = rawItems.filter((item) => {
+      const campaign = approvedById.get(offerCampaignId(item));
+      if (!campaign) return false;
+      const rewardMinor = campaign.rewardAmountKobo;
+      const eligibleCountries = campaignCountries(item).map((country) => country.toUpperCase());
       return rewardMinor !== null
         && rewardMinor >= 5000
-        && isEligible
+        && (rewardLimit === null || rewardMinor <= rewardLimit)
+        && (eligibleCountries.includes('ALL') || eligibleCountries.includes('NG'))
         && matchesDevice(item, context.userAgent);
     });
-    const filtered = eligibleItems.filter((item) => {
-      const reward = item.reward === undefined ? undefined : String(item.reward);
-      const rewardMinor = reward ? decimalToMinorUnits(reward) : null;
-      return rewardMinor !== null && (rewardLimit === null || rewardMinor <= rewardLimit);
-    });
-    const now = new Date();
     const normalized = await Promise.all(filtered.map(async (item) => {
       const base = normalizeInventory(type, item);
       if (typeof item.url !== 'string' || !item.url) return base;
       const destination = new URL(item.url);
       if (!['https:', 'http:'].includes(destination.protocol)) return base;
-      const launch = await createOfferwallMeLaunch(context.userId, type, campaignId(type, item), item.url);
+      const launch = await createOfferwallMeLaunch(context.userId, type, offerCampaignId(item), item.url);
       return { ...base, launchPath: `/api/providers/offerwall-me/open/${launch.id}` };
     }));
-    const campaignBatchSize = 10;
-    for (let index = 0; index < eligibleItems.length; index += campaignBatchSize) {
-      const batch = eligibleItems.slice(index, index + campaignBatchSize);
-      await Promise.all(batch.map(async (item, batchIndex) => {
-        const id = campaignId(type, item);
-        if (!id) return;
-        const reward = item.reward === undefined ? undefined : String(item.reward);
-        const rewardAmountKobo = reward ? decimalToMinorUnits(reward) : null;
-        const payoutUsd = item.payout === undefined ? undefined : new Prisma.Decimal(String(item.payout));
-        await prisma.offerwallMeCampaign.upsert({
-          where: { campaignType_providerCampaignId: { campaignType: type, providerCampaignId: id } },
-          create: {
-            campaignType: type,
-            providerCampaignId: id,
-            metadata: safeMetadata(item),
-            rewardAmountKobo,
-            currency: config.offerwallMe.defaultCurrency,
-            payoutUsd,
-            countryEligibility: campaignCountries(item),
-            active: true,
-            lastSynchronizedAt: now,
-          },
-          update: {
-            metadata: safeMetadata(item),
-            rewardAmountKobo,
-            payoutUsd,
-            countryEligibility: campaignCountries(item),
-            active: true,
-            lastSynchronizedAt: now,
-          },
-        });
-      }));
-    }
-    const synchronizedIds = eligibleItems.map((item) => campaignId(type, item)).filter((id): id is string => Boolean(id));
-    await prisma.offerwallMeCampaign.updateMany({
-      where: {
-        campaignType: type,
-        active: true,
-        ...(synchronizedIds.length ? { providerCampaignId: { notIn: synchronizedIds } } : {}),
-      },
-      data: { active: false },
-    });
     await setIntegrationHealth(true);
     logger.info({
       provider: 'offerwall-me',
@@ -500,6 +465,18 @@ export async function consumeOfferwallMeLaunch(launchId: string): Promise<string
     data: { openedAt: now },
   });
   if (claimed.count !== 1) return null;
+  if (launch.providerCampaignId) {
+    const campaign = await prisma.offerwallMeCampaign.findFirst({
+      where: {
+        campaignType: launch.campaignType,
+        providerCampaignId: launch.providerCampaignId,
+        active: true,
+        eligibilityStatus: 'APPROVED',
+        suspendedAt: null,
+      },
+    });
+    if (!campaign) return null;
+  }
   const destination = decryptTrackingUrl(launch.trackingUrlCiphertext);
   const url = new URL(destination);
   if (!['https:', 'http:'].includes(url.protocol)) return null;
@@ -514,8 +491,19 @@ export async function submitOfferwallMeTask(input: {
 }) {
   const task = await prisma.offerwallMeCampaign.findFirst({
     where: { campaignType: 'tasks', providerCampaignId: input.taskId, active: true },
+    select: {
+      id: true,
+      active: true,
+      eligibilityStatus: true,
+      suspendedAt: true,
+      rewardAmountKobo: true,
+      metadata: true,
+    },
   });
   if (!task) throw new OfferwallProviderError('Offerwall.me task is not in current inventory', false, 404);
+  if (task.eligibilityStatus !== 'APPROVED' || !task.active || task.suspendedAt) {
+    throw new OfferwallProviderError('This task is not approved for the marketplace', false, 403);
+  }
   const membership = await getCurrentMembership(input.context.userId);
   const rewardLimit = taskRewardLimitKobo(membership.tier);
   if (rewardLimit !== null && task.rewardAmountKobo !== null && task.rewardAmountKobo > rewardLimit) {
@@ -621,6 +609,47 @@ export async function recordOfferwallMeCallback(callback: OfferwallCallback) {
     return { processed: false, reason: 'unknown_user' };
   }
 
+  let approvedCampaignId: string | null = null;
+  if (callback.status === '1') {
+    const existingTransaction = await prisma.offerwallMeTransaction.findUnique({
+      where: { providerTransactionId: callback.transId },
+    });
+    if (!existingTransaction) {
+      const campaignType = callback.offerType === 'offer'
+        ? 'offers'
+        : callback.offerType === 'task'
+          ? 'tasks'
+          : callback.offerType === 'shortlink'
+            ? 'shortlinks'
+            : callback.offerType === 'ptc'
+              ? 'ptc'
+              : 'offers';
+      const campaigns = await prisma.offerwallMeCampaign.findMany({
+        where: { campaignType, active: true, eligibilityStatus: 'APPROVED', suspendedAt: null },
+        select: { id: true, metadata: true },
+      });
+      const matchedCampaign = campaigns.find((campaign) => {
+        const metadata = campaign.metadata && typeof campaign.metadata === 'object'
+          ? campaign.metadata as Record<string, unknown>
+          : {};
+        const title = typeof metadata.title === 'string'
+          ? metadata.title
+          : typeof metadata.name === 'string'
+            ? metadata.name
+            : '';
+        return title === callback.offerName;
+      });
+      if (!matchedCampaign) {
+        await prisma.providerCallback.update({
+          where: { id: audit.id },
+          data: { processingStatus: 'rejected', errorReason: 'campaign_not_approved', httpResponse: '200', processedAt: new Date() },
+        });
+        return { processed: false, reason: 'campaign_not_approved' };
+      }
+      approvedCampaignId = matchedCampaign.id;
+    }
+  }
+
   const amountKobo = decimalToMinorUnits(callback.reward);
   if (amountKobo === null || amountKobo <= 0 || callback.rewardName !== config.offerwallMe.defaultCurrency) {
     await prisma.providerCallback.update({ where: { id: audit.id }, data: { processingStatus: 'rejected', errorReason: 'invalid_reward_or_currency', httpResponse: '200', processedAt: new Date() } });
@@ -705,6 +734,7 @@ export async function recordOfferwallMeCallback(callback: OfferwallCallback) {
             rewardValue: callback.rewardValue === undefined ? undefined : new Prisma.Decimal(callback.rewardValue),
             payoutUsd: callback.payout === undefined ? undefined : new Prisma.Decimal(callback.payout),
             status: 'approved',
+            campaignId: approvedCampaignId,
             rawCallback: safeCallbackPayload(callback),
             signatureVerified: true,
             processedAt: now,

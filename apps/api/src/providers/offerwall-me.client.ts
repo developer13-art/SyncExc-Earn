@@ -70,13 +70,17 @@ export function extractInventory(response: unknown): OfferwallInventoryItem[] {
     throw new OfferwallProviderError('Offerwall.me inventory is unavailable', true, 502);
   }
 
-  return payload.data.filter((item): item is OfferwallInventoryItem => {
+  const inventory = payload.data.filter((item): item is OfferwallInventoryItem => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
     const record = item as Record<string, unknown>;
     const hasTitle = typeof record.title === 'string' || typeof record.name === 'string';
     const hasDestination = typeof record.url === 'string' || typeof record.shortlink === 'string';
     return hasTitle && hasDestination;
   });
+  if (payload.data.length > 0 && inventory.length === 0) {
+    throw new OfferwallProviderError('Offerwall.me inventory contains no valid records', true, 502);
+  }
+  return inventory;
 }
 
 function isRetryable(error: unknown): boolean {
