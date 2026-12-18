@@ -33,6 +33,11 @@ function optionalInt(name: string, fallback: number): number {
   return Number.isSafeInteger(parsed) ? parsed : Number.NaN;
 }
 
+const offerwallHighRewardReviewThresholdKobo = optionalInt('OFFERWALL_ME_HIGH_REWARD_REVIEW_KOBO', 500000);
+if (offerwallHighRewardReviewThresholdKobo <= 0) {
+  throw new Error('OFFERWALL_ME_HIGH_REWARD_REVIEW_KOBO must be a positive integer');
+}
+
 export const config = {
   env: optional('NODE_ENV', 'development'),
   isProduction: optional('NODE_ENV', 'development') === 'production',
@@ -88,6 +93,7 @@ export const config = {
     identityTtlSeconds: optionalInt('OFFERWALL_ME_IDENTITY_TTL_SECONDS', 3600),
     defaultCurrency: optional('OFFERWALL_ME_DEFAULT_CURRENCY', 'NGN'),
     exchangeRate: optional('OFFERWALL_ME_EXCHANGE_RATE', '1300'),
+    highRewardReviewThresholdKobo: offerwallHighRewardReviewThresholdKobo,
   },
 } as const;
 

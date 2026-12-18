@@ -41,6 +41,8 @@ model User {
   offerwallMeTransactions OfferwallMeTransaction[]
   offerwallMeSubmissions OfferwallMeSubmission[]
   offerwallMeLaunches OfferwallMeLaunch[]
+  offerwallMeEligibilityReviews OfferwallMeEligibilityReview[] @relation("OfferwallMeEligibilityActor")
+  offerwallMeCampaignDecisions OfferwallMeCampaign[] @relation("OfferwallMeCampaignDecision")
 
   @@index([email])
   @@index([phone])
@@ -585,6 +587,14 @@ model OfferwallMeIntegration {
   id                    String   @id @default("offerwall-me")
   enabled               Boolean  @default(false)
   integrationStatus     String   @default("unconfigured")
+  placementCurrency     String   @default("NGN")
+  currencyConfirmedAt   DateTime?
+  currencyConfirmedBy   String?
+  currencyConfirmationEvidence String?
+  incentivizedTrafficConfirmedAt DateTime?
+  incentivizedTrafficConfirmedBy String?
+  incentivizedTrafficEvidence String?
+  highRewardReviewThresholdKobo Int @default(500000)
   lastSuccessfulRequest DateTime?
   lastErrorAt           DateTime?
   lastErrorCode         String?
@@ -597,9 +607,24 @@ model OfferwallMeCampaign {
   providerCampaignId    String
   metadata              Json
   rewardAmountKobo      Int?
+  providerRewardAmount  Decimal? @db.Decimal(18, 2)
+  providerRewardCurrency String?
+  userRewardAmountKobo  Int?
   currency              String   @default("NGN")
   payoutUsd             Decimal? @db.Decimal(18, 6)
   countryEligibility    String[] @default([])
+  destinationHost       String?
+  eligibilityStatus     String   @default("REVIEW")
+  eligibilityReasons    String[] @default([])
+  eligibilityDataHash   String?
+  nigeriaConfirmed      Boolean  @default(false)
+  incentivizedConfirmed Boolean  @default(false)
+  currencyConfirmed     Boolean  @default(false)
+  decisionByUserId      String?
+  decisionAt            DateTime?
+  manualDecisionReason  String?
+  suspendedAt           DateTime?
+  suspensionReason      String?
   active                Boolean  @default(true)
   lastSynchronizedAt    DateTime @default(now())
   createdAt             DateTime @default(now())
@@ -607,6 +632,8 @@ model OfferwallMeCampaign {
 
   transactions OfferwallMeTransaction[]
   submissions OfferwallMeSubmission[]
+  eligibilityReviews OfferwallMeEligibilityReview[]
+  decisionBy User? @relation("OfferwallMeCampaignDecision", fields: [decisionByUserId], references: [id], onDelete: SetNull)
 
   @@unique([campaignType, providerCampaignId])
   @@index([campaignType, active])
@@ -676,4 +703,21 @@ model OfferwallMeLaunch {
 
   @@index([userId, expiresAt])
   @@index([expiresAt])
+}
+
+model OfferwallMeEligibilityReview {
+  id          String   @id @default(uuid())
+  campaignId  String
+  actorUserId String?
+  action      String
+  fromStatus  String?
+  toStatus    String
+  reason      String
+  createdAt   DateTime @default(now())
+
+  campaign OfferwallMeCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  actor    User? @relation("OfferwallMeEligibilityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, createdAt])
+  @@index([actorUserId, createdAt])
 }
