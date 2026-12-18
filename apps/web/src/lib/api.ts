@@ -42,7 +42,7 @@ export function setUnauthorizedHandler(handler: () => void): void {
 
 export const api: AxiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 30000,
+  timeout: 12000,
   headers: { 'Content-Type': 'application/json' },
 });
 

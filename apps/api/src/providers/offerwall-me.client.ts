@@ -99,7 +99,7 @@ export async function fetchOfferwallInventory(
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const response = await axios.get(url, { params, timeout: 8000, headers: { Accept: 'application/json' } });
+      const response = await axios.get(url, { params, timeout: 6000, headers: { Accept: 'application/json' } });
       return extractInventory(response.data);
     } catch (error) {
       const retryable = isRetryable(error);

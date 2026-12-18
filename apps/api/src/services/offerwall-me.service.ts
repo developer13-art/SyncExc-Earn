@@ -20,6 +20,8 @@ import { getCurrentMembership, taskRewardLimitKobo } from './membership.service'
 import { offerCampaignId, synchronizeOfferwallCampaigns } from './offerwall-me-eligibility.service';
 
 const INTEGRATION_ID = 'offerwall-me';
+const INVENTORY_CACHE_TTL_MS = 90_000;
+const inventoryCache = new Map<string, { expiresAt: number; items: any[] }>();
 const SUPPORTED_OFFER_TYPES = new Set(['offer', 'task', 'shortlink', 'ptc']);
 const DEFAULT_USER_PERCENT = 70;
 const DEFAULT_PLATFORM_PERCENT = 30;
@@ -364,7 +366,11 @@ export async function getOfferwallMeInventory(
   if (!integration.available) throw new OfferwallProviderError('Offerwall.me is unavailable', false, 503);
 
   const startedAt = Date.now();
+  const keyedCache = `${context.userId}:${type}:${context.country}:${context.userAgent ?? ''}`;
   try {
+    const cached = inventoryCache.get(keyedCache);
+    if (cached && cached.expiresAt > Date.now()) return cached.items;
+
     const membership = await getCurrentMembership(context.userId);
     const rewardLimit = taskRewardLimitKobo(membership.tier);
     const rawItems = await fetchOfferwallInventory(type, context);
@@ -401,6 +407,7 @@ export async function getOfferwallMeInventory(
       return { ...base, launchPath: `/api/providers/offerwall-me/open/${launch.id}` };
     }));
     await setIntegrationHealth(true);
+    inventoryCache.set(keyedCache, { expiresAt: Date.now() + INVENTORY_CACHE_TTL_MS, items: normalized });
     logger.info({
       provider: 'offerwall-me',
       type,
@@ -411,6 +418,44 @@ export async function getOfferwallMeInventory(
     }, 'Offerwall.me inventory synchronized');
     return normalized;
   } catch (error) {
+    const membership = await getCurrentMembership(context.userId).catch(() => null);
+    const rewardLimit = membership ? taskRewardLimitKobo(membership.tier) : 30_000;
+    const fallbackCampaigns = await prisma.offerwallMeCampaign.findMany({
+      where: {
+        campaignType: type,
+        active: true,
+        eligibilityStatus: 'APPROVED',
+        suspendedAt: null,
+      },
+      take: 100,
+      orderBy: { lastSynchronizedAt: 'desc' },
+    });
+    const fallback = fallbackCampaigns
+      .filter((campaign) => campaign.rewardAmountKobo !== null
+        && campaign.rewardAmountKobo >= 5000
+        && (rewardLimit === null || campaign.rewardAmountKobo <= rewardLimit)
+        && (campaign.countryEligibility.map((country) => country.toUpperCase()).includes('ALL')
+          || campaign.countryEligibility.map((country) => country.toUpperCase()).includes('NG')))
+      .map((campaign) => {
+        const metadata = campaign.metadata && typeof campaign.metadata === 'object'
+          ? campaign.metadata as Record<string, unknown>
+          : {};
+        return {
+          provider: 'Offerwall.me',
+          providerCampaignId: campaign.providerCampaignId,
+          campaignType: type,
+          title: typeof metadata.title === 'string' ? metadata.title : typeof metadata.name === 'string' ? metadata.name : campaign.providerCampaignId,
+          description: typeof metadata.description === 'string' ? metadata.description : undefined,
+          instructions: typeof metadata.instructions === 'string' ? metadata.instructions : undefined,
+          rewardKobo: campaign.rewardAmountKobo,
+          currency: campaign.currency,
+          countryEligibility: campaign.countryEligibility,
+        };
+      });
+    if (fallback.length > 0) {
+      inventoryCache.set(keyedCache, { expiresAt: Date.now() + INVENTORY_CACHE_TTL_MS, items: fallback });
+      return fallback;
+    }
     const code = error instanceof OfferwallProviderError ? String(error.statusCode ?? 'provider_error') : 'provider_error';
     await setIntegrationHealth(false, code);
     logger.warn({ provider: 'offerwall-me', type, code, durationMs: Date.now() - startedAt }, 'Offerwall.me inventory request failed');
