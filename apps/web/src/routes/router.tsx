@@ -128,7 +128,7 @@ export default function AppRouter() {
 
       <Route path="admin/login" element={<AdminLoginPage />} />
 
-      <Route path="admin" element={<AdminLayout />}>
+      <Route path="admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<AdminDashboardPage />} />
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="memberships" element={<AdminMembershipsPage />} />

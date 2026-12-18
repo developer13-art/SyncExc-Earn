@@ -1,4 +1,6 @@
+import crypto from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import { hashPassword } from '../src/lib/password';
 
 const prisma = new PrismaClient();
 
@@ -102,6 +104,47 @@ async function main(): Promise<void> {
       },
       create: plan,
     });
+  }
+
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  const adminPhone = process.env.ADMIN_PHONE?.trim();
+  const adminFullName = process.env.ADMIN_FULL_NAME?.trim() || 'Administrator';
+  const adminRole = process.env.ADMIN_ROLE?.trim() || 'super_admin';
+
+  if (adminEmail && adminPassword) {
+    if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD must contain at least 12 characters');
+    if (!adminPhone) throw new Error('ADMIN_PHONE is required when ADMIN_EMAIL and ADMIN_PASSWORD are set');
+
+    const existing = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
+    const passwordHash = await hashPassword(adminPassword);
+    const freePlan = await prisma.membershipPlan.findUnique({ where: { name: 'free' } });
+    if (!freePlan) throw new Error('Free membership plan is required for admin bootstrap');
+
+    if (existing) {
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { role: 'admin', adminRole, accountStatus: 'active', passwordHash },
+      });
+    } else {
+      await prisma.user.create({
+        data: {
+          fullName: adminFullName,
+          email: adminEmail,
+          phone: adminPhone,
+          passwordHash,
+          country: 'NG',
+          role: 'admin',
+          adminRole,
+          accountStatus: 'active',
+          emailVerifiedAt: new Date(),
+          referralCode: `ADM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          profile: { create: { notificationPreferences: { email: true, inApp: true, taskUpdates: true } } },
+          wallet: { create: {} },
+          memberships: { create: { membershipPlanId: freePlan.id, status: 'active' } },
+        },
+      });
+    }
   }
 
   for (const setting of SYSTEM_SETTINGS) {

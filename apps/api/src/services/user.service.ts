@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma';
 import { NotFoundError } from '../middleware/errorHandler';
 import { hashPassword, verifyPassword } from '../lib/password';
-import type { AuthUser } from '@syncexc/shared';
+import type { AdminRole, AuthUser } from '@syncexc/shared';
 import { BadRequestError } from '../middleware/errorHandler';
 
 export async function getUserById(userId: string): Promise<AuthUser> {
@@ -29,6 +29,8 @@ export async function getUserById(userId: string): Promise<AuthUser> {
     emailVerified: user.emailVerifiedAt !== null,
     phoneVerified: user.phoneVerifiedAt !== null,
     membershipTier: (user.memberships[0]?.membershipPlan.name ?? 'free') as AuthUser['membershipTier'],
+    role: user.role === 'admin' ? 'admin' : user.role === 'advertiser' ? 'advertiser' : 'user',
+    adminRole: (user.adminRole as AdminRole | null) ?? undefined,
   };
 }
 

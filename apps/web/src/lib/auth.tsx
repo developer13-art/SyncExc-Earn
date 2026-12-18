@@ -26,6 +26,8 @@ export interface AuthUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   membershipTier: string;
+  role: 'user' | 'advertiser' | 'admin';
+  adminRole?: string;
   referralCode: string;
 }
 

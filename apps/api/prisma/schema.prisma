@@ -15,6 +15,8 @@ model User {
   passwordHash    String
   country         String    @default("NG")
   accountStatus   String    @default("active")
+  role            String    @default("user")
+  adminRole       String?
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
   referralCode    String    @unique
@@ -47,6 +49,7 @@ model User {
   @@index([email])
   @@index([phone])
   @@index([accountStatus])
+  @@index([role])
 }
 
 model Session {

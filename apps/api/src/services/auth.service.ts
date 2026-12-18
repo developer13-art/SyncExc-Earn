@@ -36,6 +36,8 @@ export interface AuthSession {
     emailVerified: boolean;
     phoneVerified: boolean;
     membershipTier: string;
+    role: 'user' | 'advertiser' | 'admin';
+    adminRole?: string;
     referralCode: string;
   };
 }
@@ -130,7 +132,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthSession> {
 export async function loginUser(input: LoginInput): Promise<AuthSession> {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
-    select: { id: true, email: true, passwordHash: true, accountStatus: true },
+    select: { id: true, email: true, passwordHash: true, accountStatus: true, role: true, adminRole: true },
   });
 
   if (!user) {
@@ -194,7 +196,8 @@ export async function createSession(userId: string, email: string): Promise<Auth
   const access = signAccessToken({
     sub: user.id,
     email: user.email,
-    role: 'user',
+    role: user.role === 'admin' ? 'admin' : user.role === 'advertiser' ? 'advertiser' : 'user',
+    ...(user.adminRole ? { adminRole: user.adminRole } : {}),
   });
 
   const tier = user.memberships[0]?.membershipPlan.name ?? 'free';
@@ -213,6 +216,8 @@ export async function createSession(userId: string, email: string): Promise<Auth
       emailVerified: user.emailVerifiedAt !== null,
       phoneVerified: user.phoneVerifiedAt !== null,
       membershipTier: tier,
+      role: user.role === 'admin' ? 'admin' : user.role === 'advertiser' ? 'advertiser' : 'user',
+      adminRole: user.adminRole ?? undefined,
       referralCode: user.referralCode,
     },
   };

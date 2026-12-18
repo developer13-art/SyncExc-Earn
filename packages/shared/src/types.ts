@@ -43,6 +43,7 @@ export interface AuthUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   membershipTier: MembershipTier;
+  role: 'user' | 'advertiser' | 'admin';
   adminRole?: AdminRole;
 }
 
