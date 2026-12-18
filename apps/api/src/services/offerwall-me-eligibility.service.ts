@@ -33,6 +33,22 @@ function safeProviderMetadata(item: OfferwallInventoryItem): Prisma.InputJsonObj
   return output;
 }
 
+function countryEligibility(item: OfferwallInventoryItem): string[] {
+  for (const key of ['countries', 'countryEligibility', 'country_eligibility', 'country']) {
+    const value = item[key];
+    if (Array.isArray(value)) {
+      const countries = value.filter((country): country is string => typeof country === 'string')
+        .map((country) => country.trim().toUpperCase())
+        .filter(Boolean);
+      if (countries.length > 0) return countries;
+    }
+    if (typeof value === 'string' && value.trim()) {
+      return value.split(',').map((country) => country.trim().toUpperCase()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
 function metadataForClassification(metadata: Prisma.JsonValue): Record<string, unknown> {
   const value = metadata && typeof metadata === 'object' && !Array.isArray(metadata)
     ? metadata as Record<string, unknown>
@@ -141,7 +157,7 @@ export async function synchronizeOfferwallCampaigns(type: OfferwallInventoryType
           payoutUsd: typeof item.payout === 'string' || typeof item.payout === 'number'
             ? new Prisma.Decimal(String(item.payout))
             : null,
-          countryEligibility: Array.isArray(item.countries) ? item.countries.filter((country): country is string => typeof country === 'string') : [],
+          countryEligibility: countryEligibility(item),
           destinationHost: summary.host,
           active: true,
           lastSynchronizedAt: new Date(),
@@ -164,7 +180,7 @@ export async function synchronizeOfferwallCampaigns(type: OfferwallInventoryType
         payoutUsd: typeof item.payout === 'string' || typeof item.payout === 'number'
           ? new Prisma.Decimal(String(item.payout))
           : null,
-        countryEligibility: Array.isArray(item.countries) ? item.countries.filter((country): country is string => typeof country === 'string') : [],
+        countryEligibility: countryEligibility(item),
         destinationHost: summary.host,
         eligibilityStatus: classification.status,
         eligibilityReasons: classification.reasons,
@@ -185,7 +201,7 @@ export async function synchronizeOfferwallCampaigns(type: OfferwallInventoryType
         payoutUsd: typeof item.payout === 'string' || typeof item.payout === 'number'
           ? new Prisma.Decimal(String(item.payout))
           : null,
-        countryEligibility: Array.isArray(item.countries) ? item.countries.filter((country): country is string => typeof country === 'string') : [],
+        countryEligibility: countryEligibility(item),
         destinationHost: summary.host,
         eligibilityStatus: classification.status,
         eligibilityReasons: classification.reasons,

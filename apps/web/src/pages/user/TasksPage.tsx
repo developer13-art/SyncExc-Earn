@@ -204,8 +204,12 @@ export function TasksPage() {
           {providerLoading
             ? <p className="py-10 text-center text-sm text-slate-600">Loading partner tasks...</p>
             : <EmptyState
-              title="No tasks available"
-              description={providerUnavailable ? 'Offerwall.me inventory is currently unavailable. Try again later.' : 'No opportunities match these filters.'}
+              title={providerErrors.length > 0 ? 'Tasks temporarily unavailable' : 'No tasks available'}
+              description={providerErrors.length > 0
+                ? 'The provider could not refresh its inventory. Tasks will return automatically when the provider responds.'
+                : providerUnavailable
+                  ? 'Offerwall.me inventory is currently unavailable. Try again later.'
+                  : 'No opportunities match these filters.'}
             />}
         </div>
       ) : (

@@ -266,9 +266,18 @@ function campaignId(type: OfferwallInventoryType, item: OfferwallInventoryItem):
 }
 
 function campaignCountries(item: OfferwallInventoryItem): string[] {
-  const countries = item.countries;
-  if (!Array.isArray(countries)) return [];
-  return countries.filter((country): country is string => typeof country === 'string');
+  for (const key of ['countries', 'countryEligibility', 'country_eligibility', 'country']) {
+    const value = item[key];
+    if (Array.isArray(value)) {
+      const countries = value.filter((country): country is string => typeof country === 'string')
+        .map((country) => country.trim().toUpperCase())
+        .filter(Boolean);
+      if (countries.length > 0) return countries;
+    } else if (typeof value === 'string' && value.trim()) {
+      return value.split(',').map((country) => country.trim().toUpperCase()).filter(Boolean);
+    }
+  }
+  return [];
 }
 
 function matchesCountry(item: OfferwallInventoryItem, country: string): boolean {

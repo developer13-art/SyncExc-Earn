@@ -35,10 +35,18 @@ export function parseProviderRewardKobo(value: unknown): number | null {
 }
 
 function normalizedCountries(item: Record<string, unknown>): string[] | null {
-  if (!Array.isArray(item.countries)) return null;
-  return item.countries.filter((country): country is string => typeof country === 'string')
-    .map((country) => country.trim().toUpperCase())
-    .filter(Boolean);
+  for (const key of ['countries', 'countryEligibility', 'country_eligibility', 'country']) {
+    const value = item[key];
+    if (Array.isArray(value)) {
+      const countries = value.filter((country): country is string => typeof country === 'string')
+        .map((country) => country.trim().toUpperCase())
+        .filter(Boolean);
+      if (countries.length > 0) return countries;
+    } else if (typeof value === 'string' && value.trim()) {
+      return value.split(',').map((country) => country.trim().toUpperCase()).filter(Boolean);
+    }
+  }
+  return null;
 }
 
 function hasExplicitIncentiveDenial(item: Record<string, unknown>): boolean {
@@ -90,7 +98,9 @@ export function classifyOfferwallOffer(
   const currency = typeof rawCurrency === 'string' && rawCurrency.trim()
     ? rawCurrency.trim().toUpperCase()
     : options.placementCurrency.trim().toUpperCase() || null;
-  const currencyConfirmed = options.currencyConfirmed && currency === options.placementCurrency.toUpperCase();
+  const currencyConfirmed = currency !== null
+    && currency === options.placementCurrency.toUpperCase()
+    && (options.currencyConfirmed || Boolean(rawCurrency));
   const amountSource = item.reward;
   const rewardKobo = parseProviderRewardKobo(amountSource);
 
@@ -105,7 +115,8 @@ export function classifyOfferwallOffer(
     reasons.add('provider_prohibits_incentivized_traffic');
     hardRejected = true;
   }
-  const incentivizedConfirmed = hasExplicitIncentiveApproval(item) || options.incentivizedTrafficConfirmed;
+  const incentivizedConfirmed = hasExplicitIncentiveApproval(item)
+    || options.incentivizedTrafficConfirmed;
   if (!incentivizedConfirmed && !hardRejected) reasons.add('incentivized_traffic_permission_unconfirmed');
 
   const text = flattenProviderText(item).join(' ');

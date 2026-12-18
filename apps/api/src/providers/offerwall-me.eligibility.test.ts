@@ -29,6 +29,18 @@ test('approves clear Nigerian offers only with verified currency and incentive p
   assert.equal(result.currency, 'NGN');
 });
 
+test('accepts alternate provider country fields and explicit NGN currency automatically', () => {
+  const result = classifyOfferwallOffer(offer({
+    countryEligibility: ['ALL'],
+    countries: undefined,
+    reward_currency: 'NGN',
+    incentivized_traffic: true,
+  }), { ...confirmed, currencyConfirmed: false });
+  assert.equal(result.status, 'APPROVED');
+  assert.equal(result.nigeriaConfirmed, true);
+  assert.equal(result.currencyConfirmed, true);
+});
+
 test('rejects non-Nigerian and gambling offers', () => {
   assert.equal(classifyOfferwallOffer(offer({ countries: ['US'] }), confirmed).status, 'REJECTED');
   assert.equal(classifyOfferwallOffer(offer({ title: 'Sportsbook betting bonus' }), confirmed).status, 'REJECTED');
