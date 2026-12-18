@@ -116,7 +116,19 @@ async function main(): Promise<void> {
     if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD must contain at least 12 characters');
     if (!adminPhone) throw new Error('ADMIN_PHONE is required when ADMIN_EMAIL and ADMIN_PASSWORD are set');
 
-    const existing = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
+    const existingByEmail = await prisma.user.findUnique({
+      where: { email: adminEmail },
+      select: { id: true },
+    });
+    const existingByPhone = await prisma.user.findUnique({
+      where: { phone: adminPhone },
+      select: { id: true },
+    });
+    if (existingByEmail && existingByPhone && existingByEmail.id !== existingByPhone.id) {
+      throw new Error('ADMIN_EMAIL and ADMIN_PHONE belong to different existing users');
+    }
+
+    const existing = existingByEmail ?? existingByPhone;
     const passwordHash = await hashPassword(adminPassword);
     const freePlan = await prisma.membershipPlan.findUnique({ where: { name: 'free' } });
     if (!freePlan) throw new Error('Free membership plan is required for admin bootstrap');
@@ -124,7 +136,16 @@ async function main(): Promise<void> {
     if (existing) {
       await prisma.user.update({
         where: { id: existing.id },
-        data: { role: 'admin', adminRole, accountStatus: 'active', passwordHash },
+        data: {
+          email: adminEmail,
+          phone: adminPhone,
+          fullName: adminFullName,
+          role: 'admin',
+          adminRole,
+          accountStatus: 'active',
+          emailVerifiedAt: new Date(),
+          passwordHash,
+        },
       });
     } else {
       await prisma.user.create({
