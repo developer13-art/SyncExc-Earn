@@ -14,7 +14,7 @@ import { taskAttemptReference } from '../lib/helpers';
 import { getCurrentMembership, taskRewardLimitKobo } from './membership.service';
 
 export interface ListTasksInput {
-  userId: string;
+  userId?: string;
   page: number;
   pageSize: number;
   category?: string;
@@ -27,7 +27,9 @@ export async function listTasks(input: ListTasksInput): Promise<{
   items: TaskSummary[];
   total: number;
 }> {
-  const membership = await getCurrentMembership(input.userId);
+  const membership = input.userId
+    ? await getCurrentMembership(input.userId)
+    : { id: null, tier: 'free' as MembershipTier, status: 'active', startsAt: null, expiresAt: null };
   const rewardLimit = taskRewardLimitKobo(membership.tier);
   const where: Record<string, unknown> = { status: 'active' };
 

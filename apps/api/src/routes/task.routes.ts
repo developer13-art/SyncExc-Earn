@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { paginationSchema, startTaskSchema } from '@syncexc/shared';
 import {
@@ -13,11 +13,11 @@ import { getUserById } from '../services/user.service';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', optionalAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = paginationSchema.parse(req.query);
     const result = await listTasks({
-      userId: req.auth!.sub,
+      userId: req.auth?.sub,
       page: parsed.page,
       pageSize: parsed.pageSize,
       category: typeof req.query.category === 'string' ? req.query.category : undefined,

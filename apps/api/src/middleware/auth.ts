@@ -17,6 +17,21 @@ function extractToken(req: Request): string | null {
   return header.slice(7);
 }
 
+export function optionalAuth(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void {
+  const token = extractToken(req);
+  if (!token) return next();
+  try {
+    req.auth = verifyAccessToken(token);
+  } catch {
+    // Public inventory remains available even with an expired or invalid optional token.
+  }
+  next();
+}
+
 export function requireAuth(
   req: Request,
   _res: Response,
