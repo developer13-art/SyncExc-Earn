@@ -30,7 +30,7 @@ export function DashboardPage() {
   if (!data) return null;
 
   const firstName = user?.fullName?.split(' ')[0] ?? 'there';
-  const chart = [36, 43, 39, 54, 61, 51, 49];
+  const chart = [0, 1, 3, 4, 5, 6, 7];
 
   return (
     <div className="neon-page">
